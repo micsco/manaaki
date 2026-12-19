@@ -6,6 +6,9 @@ import {
   classifyRecipeForConversion,
   createDecisionClient,
   type DecisionClient,
+  getCachedClassification,
+  resetClassificationCache,
+  setCachedClassification,
   type VerifyRecipeInput,
   verifyDraftSemantics,
   withDecisionTelemetry,
@@ -74,7 +77,9 @@ describe("verifyDraftSemantics", () => {
         answers: {
           quality: { type: "score", score: 2.8, legend: {}, probabilities: {}, confidence: 0.7 },
           doneness: { type: "noul", noul: 0.62, confidence: 0.62 },
-          lostDetail: { type: "noul", noul: 0.42, confidence: 0.58 },
+          droppedFlavourStep: { type: "noul", noul: 0.46, confidence: 0.54 },
+          droppedCueOrGarnish: { type: "noul", noul: 0.34, confidence: 0.66 },
+          droppedRestTime: { type: "noul", noul: 0.1, confidence: 0.9 },
           liquid: { type: "noul", noul: 0.25, confidence: 0.75 },
           capacity: { type: "noul", noul: 0.1, confidence: 0.9 },
           settings: { type: "noul", noul: 0.02, confidence: 0.98 },
@@ -85,8 +90,12 @@ describe("verifyDraftSemantics", () => {
     }
     const result = await verifyDraftSemantics(client, recipe, "airFryer", goodAirFryerDraft)
     expect(result.scores.quality).toBeCloseTo(3.8)
-    expect(result.problems.map(check => check.id)).toEqual(["ai-doneness"])
-    expect(result.warnings.map(check => check.id)).toEqual(["ai-doneness", "ai-lost-detail"])
+    expect(result.problems.map(check => check.id)).toEqual(["ai-doneness", "ai-flavour-step"])
+    expect(result.warnings.map(check => check.id)).toEqual([
+      "ai-doneness",
+      "ai-flavour-step",
+      "ai-cue-or-garnish",
+    ])
     expect(result.scores.defects.liquid).toBe(0.25)
     expect(result.usage).toEqual({ calls: 1, inputTokens: 600, ms: 140 })
   })
@@ -165,5 +174,25 @@ describe("withDecisionTelemetry", () => {
     } finally {
       await posthog.uninstall()
     }
+  })
+})
+
+describe("classification cache", () => {
+  it("reuses entries until the recipe version changes or the TTL expires", () => {
+    resetClassificationCache()
+    const sample = {
+      detectedMethod: "hob" as const,
+      methodConfidence: 0.9,
+      fits: {
+        oven: { rating: "good" as const, score: 1.8 },
+        airFryer: { rating: "moderate" as const, score: 1.0 },
+        slowCooker: { rating: "poor" as const, score: 0.3 },
+      },
+      usage: { calls: 1, inputTokens: 200, ms: 100 },
+    }
+    setCachedClassification("r1", "2026-12-01", sample, 1_000)
+    expect(getCachedClassification("r1", "2026-12-01", 2_000)).toEqual(sample)
+    expect(getCachedClassification("r1", "2026-12-02", 2_000)).toBeNull()
+    expect(getCachedClassification("r1", "2026-12-01", 1_000 + 11 * 60_000)).toBeNull()
   })
 })

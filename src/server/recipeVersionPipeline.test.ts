@@ -160,7 +160,9 @@ describe("runRecipeVersionPipeline", () => {
           quality: 3.1,
           defects: {
             doneness: 0,
-            lostDetail: 0,
+            droppedFlavourStep: 0,
+            droppedCueOrGarnish: 0,
+            droppedRestTime: 0,
             liquid: 0.88,
             capacity: 0,
             settings: 0,
@@ -176,7 +178,9 @@ describe("runRecipeVersionPipeline", () => {
           quality: 4.5,
           defects: {
             doneness: 0,
-            lostDetail: 0,
+            droppedFlavourStep: 0,
+            droppedCueOrGarnish: 0,
+            droppedRestTime: 0,
             liquid: 0.1,
             capacity: 0,
             settings: 0,

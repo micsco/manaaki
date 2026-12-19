@@ -10,6 +10,8 @@ import {
   classifyRecipeForConversion,
   createDecisionClient,
   type DetectedCookingMethod,
+  getCachedClassification,
+  setCachedClassification,
   withDecisionTelemetry,
 } from "./recipeVersionDecisions"
 import { toDraftRecipe } from "./recipeVersionSource"
@@ -78,14 +80,20 @@ export async function recipeVersionPreflightHandler(request: Request): Promise<R
   }
 
   try {
-    const classified = await classifyRecipeForConversion(
-      withDecisionTelemetry(
-        createDecisionClient(keyForDecisions, decisionModel),
-        "recipe_version_preflight"
-      ),
-      toDraftRecipe(recipe),
-      request.signal
-    )
+    const cached = getCachedClassification(parsed.data.recipeId, recipe.dateUpdated)
+    const classified =
+      cached ??
+      (await classifyRecipeForConversion(
+        withDecisionTelemetry(
+          createDecisionClient(keyForDecisions, decisionModel),
+          "recipe_version_preflight"
+        ),
+        toDraftRecipe(recipe),
+        request.signal
+      ))
+    if (!cached) {
+      setCachedClassification(parsed.data.recipeId, recipe.dateUpdated, classified)
+    }
     return json({
       available: true,
       detectedMethod: classified.detectedMethod,

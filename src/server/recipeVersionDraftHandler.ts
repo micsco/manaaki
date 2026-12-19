@@ -23,6 +23,9 @@ import {
   classifyRecipeForConversion,
   createDecisionClient,
   type DetectedCookingMethod,
+  type FitRating,
+  getCachedClassification,
+  setCachedClassification,
   SOURCE_METHOD_CONFIDENCE_THRESHOLD,
   withDecisionTelemetry,
 } from "./recipeVersionDecisions"
@@ -250,24 +253,33 @@ export async function recipeVersionDraftHandler(request: Request): Promise<Respo
             return explicitToolSlugs.has(slug)
           })
           let detectedSourceMethod: DetectedCookingMethod | null = null
+          let targetFit: FitRating | null = null
           let classifyTokens = 0
           let classifyMs = 0
           const keyForDecisions = geminiApiKey()
           const decisionModel = geminiDecisionModel()
-          if (!hasExplicitMethodTool && keyForDecisions && decisionModel) {
+          if (keyForDecisions && decisionModel) {
             try {
-              const classified = await classifyRecipeForConversion(
-                withDecisionTelemetry(
-                  createDecisionClient(keyForDecisions, decisionModel),
-                  "recipe_version_classify",
-                  target
-                ),
-                draftRecipe,
-                signal
-              )
-              classifyTokens = classified.usage.inputTokens
-              classifyMs = classified.usage.ms
+              const cached = getCachedClassification(recipeId, recipe.dateUpdated)
+              const classified =
+                cached ??
+                (await classifyRecipeForConversion(
+                  withDecisionTelemetry(
+                    createDecisionClient(keyForDecisions, decisionModel),
+                    "recipe_version_classify",
+                    target
+                  ),
+                  draftRecipe,
+                  signal
+                ))
+              if (!cached) {
+                setCachedClassification(recipeId, recipe.dateUpdated, classified)
+                classifyTokens = classified.usage.inputTokens
+                classifyMs = classified.usage.ms
+              }
+              targetFit = classified.fits[target]?.rating ?? null
               if (
+                !hasExplicitMethodTool &&
                 classified.detectedMethod &&
                 classified.methodConfidence >= SOURCE_METHOD_CONFIDENCE_THRESHOLD
               ) {
@@ -283,6 +295,7 @@ export async function recipeVersionDraftHandler(request: Request): Promise<Respo
             target,
             notes,
             detectedSourceMethod,
+            targetFit,
             signal,
             onProgress: progress => send({ type: "progress", ...progress }),
           })

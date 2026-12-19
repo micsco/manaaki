@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { classifyRecipeForConversion } from "./recipeVersionDecisions"
+import { classifyRecipeForConversion, resetClassificationCache } from "./recipeVersionDecisions"
 import { recipeVersionPreflightHandler } from "./recipeVersionPreflightHandler"
 import { buildSessionSetCookie } from "./session"
 
-vi.mock("./recipeVersionDecisions", () => ({
+vi.mock("./recipeVersionDecisions", async importOriginal => ({
+  ...(await importOriginal<typeof import("./recipeVersionDecisions")>()),
   createDecisionClient: vi.fn((_key: string, model: string) => ({ model, decide: vi.fn() })),
   withDecisionTelemetry: vi.fn((client: unknown) => client),
   classifyRecipeForConversion: vi.fn(),
@@ -36,6 +37,7 @@ beforeEach(() => {
   process.env.SESSION_SECRET = "unit-test-secret"
   process.env.GEMINI_API_KEY = "gemini-key"
   delete process.env.GEMINI_DECISION_MODEL
+  resetClassificationCache()
   vi.clearAllMocks()
 })
 
@@ -85,5 +87,34 @@ describe("recipeVersionPreflightHandler", () => {
         slowCooker: { rating: "poor", score: 0.3 },
       },
     })
+  })
+
+  it("reuses the cached classification for the same recipe version", async () => {
+    const body = {
+      id: RECIPE_ID,
+      dateUpdated: "2026-12-19T10:00:00Z",
+      name: "Macaroni Cheese",
+      recipeInstructions: [{ text: "Boil pasta." }],
+    }
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () =>
+        new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        })
+    )
+    vi.mocked(classifyRecipeForConversion).mockResolvedValueOnce({
+      detectedMethod: "hob",
+      methodConfidence: 0.88,
+      fits: {
+        oven: { rating: "good", score: 1.9 },
+        airFryer: { rating: "moderate", score: 1.1 },
+        slowCooker: { rating: "poor", score: 0.3 },
+      },
+      usage: { calls: 1, inputTokens: 300, ms: 120 },
+    })
+    expect((await post({ recipeId: RECIPE_ID })).status).toBe(200)
+    expect((await post({ recipeId: RECIPE_ID })).status).toBe(200)
+    expect(classifyRecipeForConversion).toHaveBeenCalledTimes(1)
   })
 })
