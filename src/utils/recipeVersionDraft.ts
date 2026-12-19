@@ -73,6 +73,8 @@ const FOOD_TEMPERATURE_AFTER =
   /^\W{0,3}(internal(ly)?|inside|core|at the (centre|center|core)|in the (centre|center|middle|thickest))/i
 
 const MARKUP = /<\/?[a-z][^>]*>|javascript:|\bdata:[a-z]+\//i
+const STRAY_JSON = /\}\s*\{\s*"|\\"\s*:\s*"/
+const TRANSFERRED_TO_DISH = /\b(transfer|spoon|pour|tip|move)\b[^.\n]{0,80}\b(dish|tin|tray)\b/i
 
 const CELSIUS = /(\d{2,3})\s*°\s*C\b|(\d{2,3})\s*(?:degrees\s*)?C(?:elsius)?\b/gi
 const CELSIUS_WITH_FAHRENHEIT = /\d{2,3}\s*°\s*C\s*\(\s*\d{2,3}\s*°\s*F\s*\)/gi
@@ -216,6 +218,11 @@ export function checkDraft(
   const text = draftText(draft)
   if (MARKUP.test(text))
     block("markup", "The draft contains HTML or a script link. Remove it before saving.")
+  if (STRAY_JSON.test(text))
+    block(
+      "stray-json",
+      "The draft contains stray formatting characters. Clean it up before saving."
+    )
 
   const range = TEMPERATURE_RANGES[target]
   if (FAHRENHEIT.test(text.replace(CELSIUS_WITH_FAHRENHEIT, "")))
@@ -253,6 +260,21 @@ export function checkDraft(
     warn(
       "slow-cooker-setting",
       "The method doesn't say whether to use the LO or HI setting (or Braise)."
+    )
+  }
+  if (
+    target === "slowCooker" &&
+    draft.steps.some(
+      step =>
+        /\bpot\b/i.test(step) &&
+        /\bgrill\b/i.test(step) &&
+        !TRANSFERRED_TO_DISH.test(step) &&
+        !/\b(never|don't|do not|avoid)\b[^.\n]{0,30}\bpot\b[^.\n]{0,30}\bgrill\b/i.test(step)
+    )
+  ) {
+    warn(
+      "pot-under-grill",
+      "The PossibleCooker pot shouldn't go under an oven grill (which can exceed 240°C). Transfer to a shallow ovenproof dish instead."
     )
   }
 

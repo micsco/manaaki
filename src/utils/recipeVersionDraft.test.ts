@@ -46,6 +46,7 @@ describe("checkDraft", () => {
     ["total-short", draftWith({ cookMinutes: 55, totalMinutes: 40 })],
     ["markup", draftWith({ steps: ["Air fry <script>alert(1)</script>"] })],
     ["markup", draftWith({ notes: [{ title: "", text: "[x](javascript:alert(1))" }] })],
+    ["stray-json", draftWith({ name: 'Sweet Chilli Fish & Chips (Air Fryer)}{"error": "nope"}' })],
   ])("blocks %s", (id, draft) => {
     const checks = checkDraft(draft, ovenSource, "airFryer")
     expect(blockingChecks(checks).map(check => check.id)).toContain(id)
@@ -290,5 +291,37 @@ describe("mergeServerChecks", () => {
       "doneness-dropped",
       "ai-liquid",
     ])
+  })
+})
+
+describe("slow cooker grill safety", () => {
+  it("warns when putting the pot directly under an oven grill", () => {
+    const unsafe = draftWith({
+      name: "Macaroni Cheese (Slow cooker)",
+      cookMinutes: 180,
+      totalMinutes: 195,
+      steps: [
+        "Slow Cook on HI for 3 hours.",
+        "Put the pot under a hot oven grill for 5 minutes until golden.",
+      ],
+    })
+    expect(checkDraft(unsafe, ovenSource, "slowCooker").map(check => check.id)).toContain(
+      "pot-under-grill"
+    )
+  })
+
+  it("allows finishing in a shallow ovenproof dish under the grill", () => {
+    const safe = draftWith({
+      name: "Macaroni Cheese (Slow cooker)",
+      cookMinutes: 180,
+      totalMinutes: 195,
+      steps: [
+        "Slow Cook on HI for 3 hours.",
+        "Transfer the mixture from the pot to a shallow ovenproof dish and place under a hot grill for 5 minutes.",
+      ],
+    })
+    expect(checkDraft(safe, ovenSource, "slowCooker").map(check => check.id)).not.toContain(
+      "pot-under-grill"
+    )
   })
 })
