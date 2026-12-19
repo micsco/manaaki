@@ -48,7 +48,7 @@
     "@google/genai": "3.10.0",
     "@mdi/js": "^7.4.47",
     "@posthog/ai": "8.17.0",
-    "@tanstack/ai": "1.0.0",
+    "@tanstack/ai": "1.13.1",
     "@tanstack/ai-anthropic": "1.0.0",
     "@tanstack/intent": "0.5.6",
     "@tanstack/react-hotkeys": "^0.17.0",
