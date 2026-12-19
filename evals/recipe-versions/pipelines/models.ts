@@ -1,3 +1,4 @@
+import { geminiModel } from "../../../src/server/env"
 import {
   createDraftingModel,
   type DraftingModel,
@@ -13,12 +14,13 @@ export type LabelledConfig = ModelConfig & { label: string }
 
 export function parseModel(token: string): LabelledConfig {
   const [name, setting = null] = token.trim().split(":")
-  if (name === "gemini") {
+  if (name === "gemini" || name.startsWith("gemini-")) {
+    const model = name === "gemini" ? geminiModel() : name
     return {
       provider: "gemini",
-      model: "gemini-3.8-flash",
+      model,
       setting,
-      label: `gemini${setting ? ` ${setting}` : ""}`,
+      label: `${name === "gemini" ? "gemini" : name.replace("gemini-", "")}${setting ? ` ${setting}` : ""}`,
     }
   }
   if (name.startsWith("claude-")) {

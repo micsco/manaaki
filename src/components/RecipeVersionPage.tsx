@@ -8,8 +8,10 @@ import {
   RecipeVersionLinkError,
   RecipeVersionUpdateError,
   requestRecipeVersionDraft,
+  requestRecipeVersionPreflight,
   saveRecipeVersion,
   type DraftResponse,
+  type RecipeVersionPreflight,
   type SavedRecipeRef,
 } from "../api/recipeVersions"
 import { usePostHog } from "../contexts/AnalyticsContext"
@@ -24,12 +26,14 @@ import {
   blockingChecks,
   checkDraft,
   type DraftProgressEvent,
+  mergeServerChecks,
   type RecipeVersionDraft,
 } from "../utils/recipeVersionDraft"
 import {
   COOKING_METHOD_LABELS,
   cookingMethod,
   type CookingMethod,
+  METHOD_TOOL_SLUGS,
   VERSION_EXTRAS_KEYS,
 } from "../utils/recipeVersions"
 import { initialStepPlans } from "../utils/recipeVersionStepTags"
@@ -129,6 +133,16 @@ function initialReview(response: DraftResponse): ReviewState {
 
 type View = "both" | "original" | "draft"
 
+const PREFLIGHT_METHOD_THRESHOLD = 0.75
+const EXPLICIT_TOOL_SLUGS = new Set(METHOD_TOOL_SLUGS.map(([, slug]) => slug))
+
+function hasExplicitMethodTool(recipe: RecipeOutput): boolean {
+  return (recipe.tools ?? []).some(tool => {
+    const slug = (tool.slug || tool.name || "").trim().toLowerCase().replace(/\s+/g, "-")
+    return EXPLICIT_TOOL_SLUGS.has(slug)
+  })
+}
+
 const VIEWS: { view: View; label: string; className: string }[] = [
   { view: "both", label: "Side by side", className: "hidden lg:inline-flex" },
   { view: "original", label: "Original", className: "inline-flex" },
@@ -153,6 +167,10 @@ export function RecipeVersionPage({ recipe }: { recipe: RecipeOutput }) {
   const posthog = usePostHog()
   const [view, setView] = useState<View>("both")
   const [progress, setProgress] = useState<DraftProgressEvent | null>(null)
+  const [preflight, setPreflight] = useState<Extract<
+    RecipeVersionPreflight,
+    { available: true }
+  > | null>(null)
   const leaving = useRef(false)
   const appliance = target ? householdAppliance(target) : null
   const backTo = recipe.id && recipe.slug ? recipeUrl(recipe.id, recipe.slug) : "/recipes"
@@ -178,6 +196,17 @@ export function RecipeVersionPage({ recipe }: { recipe: RecipeOutput }) {
   }
 
   useEffect(() => () => abort.current?.abort(), [])
+
+  useEffect(() => {
+    if (!recipe.id || !online || step.kind !== "choose") return
+    const controller = new AbortController()
+    void requestRecipeVersionPreflight(recipe.id, controller.signal)
+      .then(result => {
+        if (!controller.signal.aborted && result.available) setPreflight(result)
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [recipe.id, online, step.kind])
 
   useEffect(() => {
     if (restored) reportRestoredDraft(draftKey, { base: draftBase })
@@ -208,10 +237,21 @@ export function RecipeVersionPage({ recipe }: { recipe: RecipeOutput }) {
   const checks = useMemo(
     () =>
       response && review && target
-        ? checkDraft(acceptedOnly(review), response.source, target, existingNames)
+        ? mergeServerChecks(
+            checkDraft(acceptedOnly(review), response.source, target, existingNames),
+            response.checks
+          )
         : [],
     [response, review, target, existingNames]
   )
+  const detectedExistingMethod =
+    preflight &&
+    !hasExplicitMethodTool(recipe) &&
+    preflight.methodConfidence >= PREFLIGHT_METHOD_THRESHOLD &&
+    (preflight.detectedMethod === "airFryer" || preflight.detectedMethod === "slowCooker")
+      ? preflight.detectedMethod
+      : null
+  const targetFit = target && preflight ? preflight.fits[target] : null
   const hasDraft = review !== null && step.kind !== "unlinked"
   useBlocker({
     shouldBlockFn: () => {
@@ -406,13 +446,27 @@ export function RecipeVersionPage({ recipe }: { recipe: RecipeOutput }) {
                       className="h-4 w-4 accent-orange-500"
                     />
                     <span>{COOKING_METHOD_LABELS[option.method]}</span>
-                    {option.reason && (
+                    {option.reason ? (
                       <span className="ml-auto text-xs text-gray-500">{option.reason}</span>
-                    )}
+                    ) : preflight?.fits[option.method].rating === "good" ? (
+                      <span className="ml-auto text-xs text-green-300">Good fit</span>
+                    ) : preflight?.fits[option.method].rating === "poor" ? (
+                      <span className="ml-auto text-xs text-amber-300">Tricky</span>
+                    ) : null}
                   </label>
                 ))}
               </div>
             </fieldset>
+            {detectedExistingMethod && (
+              <p role="status" className="text-sm text-amber-200">
+                {`This recipe isn't tagged with a tool yet, but its steps already look like ${COOKING_METHOD_LABELS[detectedExistingMethod].toLowerCase()}.`}
+              </p>
+            )}
+            {target && targetFit?.rating === "poor" && (
+              <p role="status" className="text-sm text-amber-200">
+                {`This dish may not convert cleanly to ${COOKING_METHOD_LABELS[target].toLowerCase()} — you can still draft it to see how the AI handles it.`}
+              </p>
+            )}
             {appliance && (
               <p className="text-sm text-gray-400">
                 {`Written for your ${appliance.name} (${appliance.model}).`}

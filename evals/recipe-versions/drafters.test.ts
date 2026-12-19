@@ -11,6 +11,12 @@ describe("parseDrafter", () => {
       setting: "low",
     })
     expect(parseDrafter("gemini").label).toBe("gemini default")
+    expect(parseDrafter("gemini-helium:xhigh")).toEqual({
+      label: "gemini-helium xhigh",
+      provider: "gemini",
+      model: "gemini-helium",
+      setting: "xhigh",
+    })
     expect(parseDrafter(" claude-sonnet-5-5 ")).toEqual({
       label: "claude-sonnet-5-5",
       provider: "claude",

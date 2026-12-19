@@ -5,21 +5,21 @@ export type DrafterSpec = {
   setting: string | null
 }
 
-const GEMINI_LEVELS = new Set(["minimal", "low", "medium", "high"])
+const GEMINI_LEVELS = new Set(["minimal", "low", "medium", "high", "xhigh"])
 const CLAUDE_EFFORTS = new Set(["low", "medium", "high", "xhigh", "max"])
 
 export function parseDrafter(spec: string): DrafterSpec {
   const body = spec.trim()
   const [name, setting = null] = body.split(":")
   const suffix = setting ? ` ${setting}` : ""
-  if (name === "gemini") {
+  if (name === "gemini" || name.startsWith("gemini-")) {
     if (setting && !GEMINI_LEVELS.has(setting)) {
       throw new Error(`Unknown Gemini thinking level "${setting}" in ${spec}`)
     }
     return {
-      label: `gemini${suffix || " default"}`,
+      label: `${name}${suffix || " default"}`,
       provider: "gemini",
-      model: null,
+      model: name === "gemini" ? null : name,
       setting,
     }
   }
@@ -34,7 +34,9 @@ export function parseDrafter(spec: string): DrafterSpec {
       setting,
     }
   }
-  throw new Error(`Unknown drafter "${spec}". Use gemini[:level] or claude-<model>[:effort].`)
+  throw new Error(
+    `Unknown drafter "${spec}". Use gemini[-<model>][:level] or claude-<model>[:effort].`
+  )
 }
 
 export function defaultDrafters(hasClaude: boolean): string[] {
@@ -55,7 +57,7 @@ export function drafterEnvironment(
 ): Record<string, string | undefined> {
   return {
     RECIPE_VERSION_MODEL:
-      drafter.provider === "gemini" ? geminiModel : (drafter.model ?? undefined),
+      drafter.provider === "gemini" ? (drafter.model ?? geminiModel) : (drafter.model ?? undefined),
     GEMINI_THINKING_LEVEL:
       drafter.provider === "gemini" ? (drafter.setting ?? undefined) : undefined,
     CLAUDE_EFFORT: drafter.provider === "claude" ? (drafter.setting ?? undefined) : undefined,

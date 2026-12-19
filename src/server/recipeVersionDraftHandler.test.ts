@@ -80,6 +80,7 @@ beforeEach(() => {
   vi.mocked(generateRecipeVersionDraft).mockResolvedValue({
     draft: goodAirFryerDraft,
     stepTags: goodAirFryerStepTags,
+    semanticWarnings: [],
     usage: {
       inputTokens: 1,
       cachedInputTokens: 4,
@@ -99,6 +100,8 @@ beforeEach(() => {
       firstChunkMs: 30,
       firstTokenMs: 40,
       modelMs: 50,
+      decisionTokens: 0,
+      decisionMs: 0,
     },
   })
   vi.spyOn(console, "info").mockImplementation(() => {})
@@ -158,6 +161,7 @@ describe("recipeVersionDraftHandler", () => {
         return {
           draft: goodAirFryerDraft,
           stepTags: goodAirFryerStepTags,
+          semanticWarnings: [],
           usage: {
             inputTokens: 1,
             cachedInputTokens: 0,
@@ -177,6 +181,8 @@ describe("recipeVersionDraftHandler", () => {
             firstChunkMs: 30,
             firstTokenMs: 40,
             modelMs: 50,
+            decisionTokens: 0,
+            decisionMs: 0,
           },
         }
       })
@@ -451,6 +457,7 @@ describe("recipeVersionDraftHandler", () => {
       return {
         draft: goodAirFryerDraft,
         stepTags: goodAirFryerStepTags,
+        semanticWarnings: [],
         usage: {
           inputTokens: 1,
           cachedInputTokens: 0,
@@ -470,6 +477,8 @@ describe("recipeVersionDraftHandler", () => {
           firstChunkMs: 1,
           firstTokenMs: 1,
           modelMs: 2,
+          decisionTokens: 0,
+          decisionMs: 0,
         },
       }
     })

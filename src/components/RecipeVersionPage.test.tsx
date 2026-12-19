@@ -35,6 +35,7 @@ vi.mock("../contexts/AnalyticsContext", () => ({ usePostHog: () => ({ capture })
 vi.mock("../api/recipeVersions", async original => ({
   ...(await original<typeof import("../api/recipeVersions")>()),
   requestRecipeVersionDraft: vi.fn(),
+  requestRecipeVersionPreflight: vi.fn(),
   saveRecipeVersion: vi.fn(),
   linkOriginalToVersion: vi.fn(),
 }))
@@ -72,6 +73,7 @@ beforeEach(() => {
   blockers.length = 0
   resetUpdateHoldsForTesting()
   vi.mocked(api.saveRecipeVersion).mockResolvedValue(saved)
+  vi.mocked(api.requestRecipeVersionPreflight).mockResolvedValue({ available: false })
 })
 
 describe("RecipeVersionPage", () => {
@@ -396,5 +398,38 @@ describe("RecipeVersionPage across reloads", () => {
     await openReview()
     expect(updateBlockers("in-place")).toEqual([])
     expect(updateBlockers("navigation")).toEqual(["recipe-version-draft"])
+  })
+
+  it("shows preflight hints when a target is a poor fit or an untagged recipe matches another method", async () => {
+    vi.mocked(api.requestRecipeVersionPreflight).mockResolvedValue({
+      available: true,
+      detectedMethod: "airFryer",
+      methodConfidence: 0.9,
+      fits: {
+        oven: { rating: "good", score: 1.8 },
+        airFryer: { rating: "poor", score: 0.3 },
+        slowCooker: { rating: "moderate", score: 1.0 },
+      },
+    })
+    render(<RecipeVersionPage recipe={recipe} />)
+    expect(await screen.findByText("Tricky")).toBeVisible()
+    expect(
+      screen.getByText(/isn't tagged with a tool yet, but its steps already look like air fryer/i)
+    ).toBeVisible()
+    expect(screen.getByText(/may not convert cleanly to air fryer/i)).toBeVisible()
+  })
+
+  it("keeps ai-* warnings from the server during review", async () => {
+    vi.mocked(api.requestRecipeVersionDraft).mockResolvedValue({
+      draft: goodAirFryerDraft,
+      stepTags: goodAirFryerStepTags,
+      checks: [{ id: "ai-liquid", level: "warn", message: "Check the liquid level." }],
+      source: ovenSource,
+    })
+    const user = userEvent.setup()
+    render(<RecipeVersionPage recipe={recipe} />)
+    await user.click(screen.getByRole("button", { name: "Create draft" }))
+    expect(await screen.findByText("Check the liquid level.")).toBeVisible()
+    expect(screen.getByRole("button", { name: "Save new version" })).toBeDisabled()
   })
 })

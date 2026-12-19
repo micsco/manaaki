@@ -30,6 +30,37 @@ import type {
 } from "./generated/types.gen"
 
 const DRAFT_URL = "/api/manaaki/recipe-versions/draft"
+const PREFLIGHT_URL = "/api/manaaki/recipe-versions/preflight"
+
+export type RecipeVersionFit = { rating: "good" | "moderate" | "poor"; score: number }
+
+export type RecipeVersionPreflight =
+  | {
+      available: true
+      detectedMethod: CookingMethod | "hob" | "noCook" | null
+      methodConfidence: number
+      fits: Record<CookingMethod, RecipeVersionFit>
+    }
+  | { available: false }
+
+export async function requestRecipeVersionPreflight(
+  recipeId: string,
+  signal?: AbortSignal
+): Promise<RecipeVersionPreflight> {
+  const response = await fetch(
+    PREFLIGHT_URL,
+    withClientBuild(PREFLIGHT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ recipeId }),
+      signal,
+    })
+  )
+  if (!response.ok) return { available: false }
+  const body = (await response.json().catch(() => null)) as RecipeVersionPreflight | null
+  return body && typeof body === "object" && "available" in body ? body : { available: false }
+}
 
 export type DraftResponse = {
   draft: RecipeVersionDraft

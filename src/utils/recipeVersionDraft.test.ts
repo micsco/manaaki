@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { draftWith, goodAirFryerDraft, ovenSource } from "../test/fixtures/recipeVersionDrafts"
-import { blockingChecks, checkDraft } from "./recipeVersionDraft"
+import { blockingChecks, checkDraft, mergeServerChecks } from "./recipeVersionDraft"
 
 const ids = (draft = goodAirFryerDraft, names: string[] = []) =>
   checkDraft(draft, ovenSource, "airFryer", names).map(check => check.id)
@@ -273,5 +273,22 @@ describe("doneness cues", () => {
       ),
     })
     expect(ids(draft)).not.toContain("doneness-dropped")
+  })
+})
+
+describe("mergeServerChecks", () => {
+  it("keeps ai-* warnings from the server and suppresses ai-doneness when doneness-dropped is already shown", () => {
+    const client = [
+      { id: "doneness-dropped", level: "warn" as const, message: "Missing doneness." },
+    ]
+    const server = [
+      { id: "ai-doneness", level: "warn" as const, message: "AI doneness." },
+      { id: "ai-liquid", level: "warn" as const, message: "Check liquid." },
+      { id: "name-label", level: "warn" as const, message: "Ignore non-ai check." },
+    ]
+    expect(mergeServerChecks(client, server).map(check => check.id)).toEqual([
+      "doneness-dropped",
+      "ai-liquid",
+    ])
   })
 })

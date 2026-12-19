@@ -13,6 +13,12 @@ export const PRICES: Record<string, { current: Price; from2027?: Price }> = {
     current: { input: 0.75, output: 3.75, cachedInput: 0.075 },
     from2027: { input: 1.5, output: 7.5, cachedInput: 0.15 },
   },
+  "gemini-helium": {
+    current: { input: 1.5, output: 7.5, cachedInput: 0.075 },
+  },
+  "gemini-decision-2": {
+    current: { input: 0.1, output: 0 },
+  },
   "gemini-3.5-flash-lite": { current: { input: 0.3, output: 2.5 } },
   "claude-haiku-5-5": {
     current: { input: 0.1, output: 0.5, cachedInput: 0.01, cacheWrite: 0.125, cacheWrite1h: 0.2 },

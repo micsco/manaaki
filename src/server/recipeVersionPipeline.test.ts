@@ -145,6 +145,111 @@ describe("runRecipeVersionPipeline", () => {
     expect(outcome).toMatchObject({ repairFixed: false, escalated: true, escalationFixed: false })
     expect(outcome.draft.steps[1]).toMatch(/LO for 4 hours/)
   })
+
+  it("triggers repair from high-confidence semantic defects and records decision usage", async () => {
+    const drafter = fakeModel([
+      good,
+      { edits: [{ step: 1, replacement: step({}) }], prepMinutes: null, waitingMinutes: null },
+    ])
+    const verify = vi
+      .fn()
+      .mockResolvedValueOnce({
+        problems: [{ id: "ai-liquid", level: "warn", message: "Check the liquid level." }],
+        warnings: [{ id: "ai-liquid", level: "warn", message: "Check the liquid level." }],
+        scores: {
+          quality: 3.1,
+          defects: {
+            doneness: 0,
+            lostDetail: 0,
+            liquid: 0.88,
+            capacity: 0,
+            settings: 0,
+            ingredients: 0,
+          },
+        },
+        usage: { calls: 1, inputTokens: 500, ms: 140 },
+      })
+      .mockResolvedValueOnce({
+        problems: [],
+        warnings: [],
+        scores: {
+          quality: 4.5,
+          defects: {
+            doneness: 0,
+            lostDetail: 0,
+            liquid: 0.1,
+            capacity: 0,
+            settings: 0,
+            ingredients: 0,
+          },
+        },
+        usage: { calls: 1, inputTokens: 510, ms: 130 },
+      })
+    const outcome = await runRecipeVersionPipeline({
+      system: "system",
+      prompt: "prompt",
+      target: "slowCooker",
+      source: ovenSource,
+      draft: drafter,
+      escalate: null,
+      recipe: {
+        name: ovenSource.name,
+        description: "",
+        servings: 4,
+        method: "oven",
+        ingredients: ovenSource.ingredients.map(line => line.text),
+        steps: ovenSource.steps,
+        notes: [],
+        prepMinutes: 15,
+        cookMinutes: 75,
+        totalMinutes: 90,
+        waitingNote: null,
+      },
+      verifier: { verify },
+    })
+    expect(verify).toHaveBeenCalledTimes(2)
+    expect(outcome).toMatchObject({
+      initialProblems: 1,
+      repairRan: true,
+      repairFixed: true,
+      semanticWarnings: [],
+      decisionUsage: { calls: 2, inputTokens: 1010, ms: 270 },
+    })
+    expect(drafter.prompts[1]).toContain("Check the liquid level.")
+  })
+
+  it("fails open when the semantic verifier throws", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      const outcome = await runRecipeVersionPipeline({
+        system: "system",
+        prompt: "prompt",
+        target: "slowCooker",
+        source: ovenSource,
+        draft: fakeModel([good]),
+        escalate: null,
+        recipe: {
+          name: ovenSource.name,
+          description: "",
+          servings: 4,
+          method: "oven",
+          ingredients: ovenSource.ingredients.map(line => line.text),
+          steps: ovenSource.steps,
+          notes: [],
+          prepMinutes: 15,
+          cookMinutes: 75,
+          totalMinutes: 90,
+          waitingNote: null,
+        },
+        verifier: { verify: vi.fn().mockRejectedValue(new Error("decisions down")) },
+      })
+      expect(outcome.repairRan).toBe(false)
+      expect(outcome.semanticWarnings).toEqual([])
+      expect(outcome.decisionUsage).toBeNull()
+    } finally {
+      warn.mockRestore()
+    }
+  })
 })
 
 describe("patchPrompt and applyPatch", () => {

@@ -296,6 +296,21 @@ export function blockingChecks(checks: DraftCheck[]): DraftCheck[] {
   return checks.filter(check => check.level === "block")
 }
 
+export function mergeServerChecks(
+  clientChecks: DraftCheck[],
+  serverChecks: DraftCheck[]
+): DraftCheck[] {
+  const hasDonenessDropped = clientChecks.some(check => check.id === "doneness-dropped")
+  const existingIds = new Set(clientChecks.map(check => check.id))
+  const semantic = serverChecks.filter(check => {
+    if (!check.id.startsWith("ai-")) return false
+    if (existingIds.has(check.id)) return false
+    if (check.id === "ai-doneness" && hasDonenessDropped) return false
+    return true
+  })
+  return semantic.length ? [...clientChecks, ...semantic] : clientChecks
+}
+
 export type StepTag = {
   zone: string | null
   function: string | null
@@ -326,6 +341,8 @@ export type DraftMetrics = {
   modelMs: number
   checksMs: number
   totalMs: number
+  decisionTokens?: number
+  decisionMs?: number
 }
 
 export type DraftProgressEvent =

@@ -103,7 +103,20 @@ export function createDraftingModel(config: ModelConfig, apiKey: string): Drafti
       ? [{ content: system, metadata: { cache_control: { type: "ephemeral" } } }]
       : [system]
   const modelOptions =
-    config.provider === "gemini" ? { maxOutputTokens: 32000 } : { max_tokens: 32000 }
+    config.provider === "gemini"
+      ? {
+          maxOutputTokens: 32768,
+          // @tanstack/ai-gemini 1.0.0 omits reasoning metadata for models newer than 3.8, so pass thinkingConfig explicitly.
+          ...(config.setting
+            ? {
+                thinkingConfig: {
+                  includeThoughts: true,
+                  thinkingLevel: config.setting.toUpperCase(),
+                },
+              }
+            : {}),
+        }
+      : { max_tokens: 32000 }
   return {
     config,
     async structured(system, prompt, schema, hooks = {}) {

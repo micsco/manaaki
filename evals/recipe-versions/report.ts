@@ -171,6 +171,8 @@ export function escapeHtml(value: string | number | null | undefined): string {
 }
 
 const number = (value: number | null, digits = 0) => (value === null ? "–" : value.toFixed(digits))
+const scoreText = (value: number | null | undefined) =>
+  typeof value === "number" ? (Number.isInteger(value) ? String(value) : value.toFixed(1)) : "–"
 const seconds = (ms: number | null) => (ms === null ? "–" : `${(ms / 1000).toFixed(1)} s`)
 
 function summaryTable(summaries: DrafterSummary[]): string {
@@ -246,8 +248,8 @@ function runCell(run: EvalRun | undefined): string {
     .join("")
   const steps = (run.draft?.steps ?? []).map(step => `<li>${escapeHtml(step)}</li>`).join("")
   return `<td>
-    <p><strong>${number(run.verdict?.overall ?? null)}/5</strong> · ${seconds(run.usage?.modelMs ?? null)} · ${number(run.usage?.thinkingTokens ?? null)} thinking · confidence ${escapeHtml(run.draft?.confidence)}${run.pipeline ? ` · ${run.pipeline.calls} calls${run.pipeline.repairRan ? ` · repaired${run.pipeline.repairFixed ? "" : " (still failing)"}` : ""}${run.pipeline.escalated ? ` · escalated${run.pipeline.escalationFixed ? "" : " (still failing)"}` : ""}` : ""}${typeof run.costUsd === "number" ? ` · $${run.costUsd.toFixed(4)}` : ""}</p>
-    <p class="muted">${CRITERIA.map(name => `${name} ${run.verdict?.scores[name] ?? "–"}`).join(" · ")}${run.judgeError ? ` · judge failed: ${escapeHtml(run.judgeError)}` : ""}</p>
+    <p><strong>${scoreText(run.verdict?.overall)}/5</strong> · ${seconds(run.usage?.modelMs ?? null)} · ${number(run.usage?.thinkingTokens ?? null)} thinking · confidence ${escapeHtml(run.draft?.confidence)}${run.pipeline ? ` · ${run.pipeline.calls} calls${run.pipeline.repairRan ? ` · repaired${run.pipeline.repairFixed ? "" : " (still failing)"}` : ""}${run.pipeline.escalated ? ` · escalated${run.pipeline.escalationFixed ? "" : " (still failing)"}` : ""}` : ""}${typeof run.costUsd === "number" ? ` · $${run.costUsd.toFixed(4)}` : ""}</p>
+    <p class="muted">${CRITERIA.map(name => `${name} ${scoreText(run.verdict?.scores[name])}`).join(" · ")}${run.judgeError ? ` · judge failed: ${escapeHtml(run.judgeError)}` : ""}</p>
     ${checks ? `<ul class="checks">${checks}</ul>` : ""}
     ${issues ? `<p>Judge's issues:</p><ul>${issues}</ul>` : ""}
     <details><summary>${escapeHtml(run.draft?.name)} — prep ${run.draft?.prepMinutes}, cook ${run.draft?.cookMinutes}, total ${run.draft?.totalMinutes} min</summary><ol>${steps}</ol></details>

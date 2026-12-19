@@ -3,12 +3,29 @@ import { createHash } from "node:crypto"
 import { z } from "zod"
 
 import { getOneApiRecipesSlugGet, type RecipeOutput } from "../api/generated"
-import { checkDraft, type DraftMetrics, type DraftStreamEvent } from "../utils/recipeVersionDraft"
-import { VERSION_EXTRAS_KEYS } from "../utils/recipeVersions"
-import { recipeVersionDraftsPerHour, recipeVersionModel } from "./env"
+import {
+  checkDraft,
+  type DraftMetrics,
+  type DraftStreamEvent,
+  mergeServerChecks,
+} from "../utils/recipeVersionDraft"
+import { METHOD_TOOL_SLUGS, VERSION_EXTRAS_KEYS } from "../utils/recipeVersions"
+import {
+  geminiApiKey,
+  geminiDecisionModel,
+  recipeVersionDraftsPerHour,
+  recipeVersionModel,
+} from "./env"
 import { createMealieClient } from "./mealieClient"
 import { upstreamFailureResponse } from "./mealieUpstream"
 import { AiDraftError, AiNotConfiguredError, generateRecipeVersionDraft } from "./recipeVersionAi"
+import {
+  classifyRecipeForConversion,
+  createDecisionClient,
+  type DetectedCookingMethod,
+  SOURCE_METHOD_CONFIDENCE_THRESHOLD,
+  withDecisionTelemetry,
+} from "./recipeVersionDecisions"
 import { ModelBusyError, ModelCallError } from "./recipeVersionModels"
 import { toDraftRecipe, toSource } from "./recipeVersionSource"
 import { decodeJwtSubject, readSessionToken } from "./session"
@@ -227,17 +244,51 @@ export async function recipeVersionDraftHandler(request: Request): Promise<Respo
         }, HEARTBEAT_MS)
         try {
           const source = toSource(recipe, draftRecipe)
-          const { draft, stepTags, usage } = await generateRecipeVersionDraft({
+          const explicitToolSlugs = new Set(METHOD_TOOL_SLUGS.map(([, slug]) => slug))
+          const hasExplicitMethodTool = (recipe.tools ?? []).some(tool => {
+            const slug = (tool.slug || tool.name || "").trim().toLowerCase().replace(/\s+/g, "-")
+            return explicitToolSlugs.has(slug)
+          })
+          let detectedSourceMethod: DetectedCookingMethod | null = null
+          let classifyTokens = 0
+          let classifyMs = 0
+          const keyForDecisions = geminiApiKey()
+          const decisionModel = geminiDecisionModel()
+          if (!hasExplicitMethodTool && keyForDecisions && decisionModel) {
+            try {
+              const classified = await classifyRecipeForConversion(
+                withDecisionTelemetry(
+                  createDecisionClient(keyForDecisions, decisionModel),
+                  "recipe_version_classify",
+                  target
+                ),
+                draftRecipe,
+                signal
+              )
+              classifyTokens = classified.usage.inputTokens
+              classifyMs = classified.usage.ms
+              if (
+                classified.detectedMethod &&
+                classified.methodConfidence >= SOURCE_METHOD_CONFIDENCE_THRESHOLD
+              ) {
+                detectedSourceMethod = classified.detectedMethod
+              }
+            } catch (error) {
+              if (signal.aborted) throw error
+            }
+          }
+          const { draft, stepTags, semanticWarnings, usage } = await generateRecipeVersionDraft({
             recipe: draftRecipe,
             source,
             target,
             notes,
+            detectedSourceMethod,
             signal,
             onProgress: progress => send({ type: "progress", ...progress }),
           })
           send({ type: "progress", stage: "checking" })
           const checksStartedAt = performance.now()
-          const checks = checkDraft(draft, source, target)
+          const checks = mergeServerChecks(checkDraft(draft, source, target), semanticWarnings)
           const draftMetrics: DraftMetrics = {
             model: usage.model,
             escalationModel: usage.escalationModel,
@@ -260,6 +311,8 @@ export async function recipeVersionDraftHandler(request: Request): Promise<Respo
             modelMs: usage.modelMs,
             checksMs: Math.round(performance.now() - checksStartedAt),
             totalMs: elapsed(),
+            decisionTokens: usage.decisionTokens + classifyTokens,
+            decisionMs: usage.decisionMs + classifyMs,
           }
           console.info(
             JSON.stringify({
@@ -288,6 +341,8 @@ export async function recipeVersionDraftHandler(request: Request): Promise<Respo
             "recipe_version.confidence": draft.confidence,
             "recipe_version.blocking_checks": checks.filter(c => c.level === "block").length,
             "recipe_version.warning_checks": checks.filter(c => c.level === "warn").length,
+            "recipe_version.decision_tokens": draftMetrics.decisionTokens ?? 0,
+            "recipe_version.decision_ms": draftMetrics.decisionMs ?? 0,
           })
           recordDraftOutcome(target, usage.model, "ok", 200, draftMetrics.totalMs)
           recordDraftTokens(draftMetrics)

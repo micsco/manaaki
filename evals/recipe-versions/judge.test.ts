@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import type { DraftRequestRecipe } from "../../src/server/recipeVersionAi"
 import { goodAirFryerDraft, ovenSource } from "../../src/test/fixtures/recipeVersionDrafts"
-import { judgeContent, judgePrompt } from "./judge"
+import { decisionJudge, judgeContent, judgePrompt } from "./judge"
 
 const recipe: DraftRequestRecipe = {
   name: ovenSource.name,
@@ -32,5 +32,32 @@ describe("judgeContent", () => {
   it("keeps the same text as the plain prompt the Gemini judge gets", () => {
     const [shared, draft] = judgeContent(recipe, "airFryer", goodAirFryerDraft)
     expect(`${shared.text}\n${draft.text}`).toBe(judgePrompt(recipe, "airFryer", goodAirFryerDraft))
+  })
+})
+
+describe("decisionJudge", () => {
+  it("maps 0-indexed scores to 1-5 and emits flagged issue categories sorted by probability", async () => {
+    const create = vi.fn().mockResolvedValue({
+      answers: {
+        overall: { type: "score", score: 3.2, legend: {}, probabilities: {}, confidence: 0.8 },
+        appliance: { type: "score", score: 3.5, legend: {}, probabilities: {}, confidence: 0.8 },
+        temperatures: { type: "score", score: 4.0, legend: {}, probabilities: {}, confidence: 0.9 },
+        timings: { type: "score", score: 2.8, legend: {}, probabilities: {}, confidence: 0.7 },
+        foodSafety: { type: "score", score: 3.9, legend: {}, probabilities: {}, confidence: 0.9 },
+        completeness: { type: "score", score: 3.0, legend: {}, probabilities: {}, confidence: 0.7 },
+        clarity: { type: "score", score: 3.4, legend: {}, probabilities: {}, confidence: 0.8 },
+        issue_liquid: { type: "noul", noul: 0.82, confidence: 0.82 },
+        issue_lostDetail: { type: "noul", noul: 0.61, confidence: 0.61 },
+        issue_capacity: { type: "noul", noul: 0.2, confidence: 0.8 },
+      },
+      usage: { total_input_tokens: 750 },
+    })
+    const judge = decisionJudge({ decisions: { create } } as never)
+    const graded = await judge.grade(recipe, "airFryer", goodAirFryerDraft)
+    expect(graded.model).toBe("gemini-decision-2")
+    expect(graded.verdict.overall).toBe(4.2)
+    expect(graded.verdict.scores.timings).toBe(3.8)
+    expect(graded.verdict.issues.map(issue => issue.category)).toEqual(["liquid", "lostDetail"])
+    expect(graded.usage).toMatchObject({ inputTokens: 750, outputTokens: 0, thinkingTokens: 0 })
   })
 })

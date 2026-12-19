@@ -55,7 +55,7 @@ describe("createDraftingModel", () => {
     )
     const onReasoning = vi.fn()
     const onText = vi.fn()
-    const model = createDraftingModel(modelConfig("gemini-3.8-flash", "low"), "key")
+    const model = createDraftingModel(modelConfig("gemini-helium", "low"), "key")
     const result = await model.structured("system", "prompt", schema, { onReasoning, onText })
     expect(result.data).toEqual({ steps: ["one"], quantity: null })
     expect(onReasoning).toHaveBeenCalledWith("**Planning**")
@@ -74,7 +74,10 @@ describe("createDraftingModel", () => {
       systemPrompts: ["system"],
       messages: [{ role: "user", content: "prompt" }],
       stream: true,
-      modelOptions: { maxOutputTokens: 32000 },
+      modelOptions: {
+        maxOutputTokens: 32768,
+        thinkingConfig: { includeThoughts: true, thinkingLevel: "LOW" },
+      },
       reasoning: { level: "low", summary: true },
     })
     expect(JSON.stringify(options.outputSchema)).not.toMatch(

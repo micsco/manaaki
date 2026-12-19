@@ -14,7 +14,7 @@ import { checkDraft } from "../../src/utils/recipeVersionDraft"
 import { caseInput } from "./caseInput"
 import { EVAL_CASES } from "./cases"
 import { drafterEnvironment, parseDrafters } from "./drafters"
-import { claudeJudge, geminiJudge, type Judge } from "./judge"
+import { claudeJudge, decisionJudge, geminiJudge, type Judge } from "./judge"
 import { type PipelineSpec, parsePipeline, runPipeline } from "./pipelines"
 import { modelCost, modelCost2027 } from "./prices"
 import { type EvalRun, renderReport, summarise } from "./report"
@@ -56,7 +56,9 @@ const entries: Entry[] = [
   })),
 ]
 const pipelineModels = pipelineSpecs.flatMap(spec =>
-  spec.kind === "structured" && spec.escalate ? [spec.model, spec.escalate] : [spec.model]
+  (spec.kind === "structured" || spec.kind === "verified") && spec.escalate
+    ? [spec.model, spec.escalate]
+    : [spec.model]
 )
 const caseFilter = process.env.EVAL_CASES?.split(",").map(slug => slug.trim())
 const cases = EVAL_CASES.filter(example => !caseFilter || caseFilter.includes(example.slug))
@@ -84,12 +86,20 @@ async function inBatches<T>(items: T[], size: number, work: (item: T) => Promise
   }
 }
 
-function pickJudge(gemini: GoogleGenAI | null, claude: Anthropic | null): Judge | null {
+function pickJudge(
+  gemini: GoogleGenAI | null,
+  geminiDecisions: GoogleGenAI | null,
+  claude: Anthropic | null
+): Judge | null {
   if (!useJudge) return null
   const model = process.env.EVAL_JUDGE_MODEL || (claude ? "claude-opus-5-5" : geminiModel())
   if (model.startsWith("claude-")) {
     if (!claude) throw new Error("EVAL_JUDGE_MODEL is a Claude model but CLAUDE_API_KEY isn't set.")
     return claudeJudge(claude, model)
+  }
+  if (model.startsWith("gemini-decision-")) {
+    if (!geminiDecisions) throw new Error("A Gemini Decision judge needs GEMINI_API_KEY.")
+    return decisionJudge(geminiDecisions, model)
   }
   if (!gemini) throw new Error("A Gemini judge needs GEMINI_API_KEY.")
   return geminiJudge(gemini, model)
@@ -98,8 +108,11 @@ function pickJudge(gemini: GoogleGenAI | null, claude: Anthropic | null): Judge 
 describe.skipIf(!ready)("recipe version eval (live models)", () => {
   it("drafts every case with every drafter and writes a report", async () => {
     const gemini = geminiKey ? new GoogleGenAI({ apiKey: geminiKey }) : null
+    const geminiDecisions = geminiKey
+      ? new GoogleGenAI({ apiKey: geminiKey, apiVersion: "v1beta" })
+      : null
     const claude = claudeKey ? new Anthropic({ apiKey: claudeKey }) : null
-    const judge = pickJudge(gemini, claude)
+    const judge = pickJudge(gemini, geminiDecisions, claude)
     const drafts = cases.length * entries.length * repeats
     console.info(
       `Eval: ${cases.length} recipes × ${entries.length} drafters (${entries.map(d => d.label).join(", ")}) × ${repeats} = ${drafts} drafts${

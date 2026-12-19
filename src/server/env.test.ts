@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   geminiApiKey,
+  geminiDecisionModel,
   geminiModel,
   geminiThinkingLevel,
   claudeApiKey,
@@ -24,6 +25,7 @@ const KEYS = [
   "SESSION_SECRET",
   "PUBLIC_ORIGIN",
   "GEMINI_API_KEY",
+  "GEMINI_DECISION_MODEL",
   "GEMINI_MODEL",
   "GEMINI_THINKING_LEVEL",
   "CLAUDE_API_KEY",
@@ -84,19 +86,29 @@ describe("server env", () => {
   it("reads the optional AI settings with safe defaults", () => {
     delete process.env.GEMINI_API_KEY
     delete process.env.GEMINI_MODEL
+    delete process.env.GEMINI_DECISION_MODEL
     delete process.env.RECIPE_VERSION_DRAFTS_PER_HOUR
     expect(geminiApiKey()).toBeNull()
-    expect(geminiModel()).toBe("gemini-3.8-flash")
+    expect(geminiModel()).toBe("gemini-helium")
+    expect(geminiDecisionModel()).toBe("gemini-decision-2")
     expect(recipeVersionDraftsPerHour()).toBe(10)
     process.env.GEMINI_API_KEY = "key"
     process.env.GEMINI_MODEL = "gemini-other"
+    process.env.GEMINI_DECISION_MODEL = "gemini-decision-other"
     process.env.RECIPE_VERSION_DRAFTS_PER_HOUR = "3"
     expect(geminiApiKey()).toBe("key")
     expect(geminiModel()).toBe("gemini-other")
+    expect(geminiDecisionModel()).toBe("gemini-decision-other")
+    process.env.GEMINI_DECISION_MODEL = "None"
+    expect(geminiDecisionModel()).toBeNull()
     expect(recipeVersionDraftsPerHour()).toBe(3)
     expect(geminiThinkingLevel()).toBeNull()
     process.env.GEMINI_THINKING_LEVEL = " LOW "
     expect(geminiThinkingLevel()).toBe("low")
+    process.env.GEMINI_THINKING_LEVEL = "XHIGH"
+    expect(geminiThinkingLevel()).toBe("xhigh")
+    process.env.GEMINI_THINKING_LEVEL = "minimal"
+    expect(geminiThinkingLevel()).toBe("minimal")
     process.env.GEMINI_THINKING_LEVEL = "max"
     expect(geminiThinkingLevel()).toBeNull()
   })
@@ -132,7 +144,7 @@ describe("server env", () => {
       "GEMINI_MODEL",
     ])
       delete process.env[key]
-    expect(recipeVersionModel()).toBe("gemini-3.8-flash")
+    expect(recipeVersionModel()).toBe("gemini-helium")
     expect(claudeApiKey()).toBeNull()
     expect(claudeEffort()).toBeNull()
     process.env.RECIPE_VERSION_MODEL = " claude-sonnet-5-5 "
