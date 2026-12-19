@@ -1,12 +1,15 @@
 import {
+  adaptiveThinkingLevel,
   buildPrompt,
   type DraftRequestRecipe,
   draftSchema,
   SYSTEM_INSTRUCTION,
 } from "../../../src/server/recipeVersionAi"
 import {
+  classifyRecipeForConversion,
   createDecisionClient,
   createDraftVerifier,
+  SOURCE_METHOD_CONFIDENCE_THRESHOLD,
 } from "../../../src/server/recipeVersionDecisions"
 import { addUsage, type CallUsage } from "../../../src/server/recipeVersionModels"
 import { runRecipeVersionPipeline } from "../../../src/server/recipeVersionPipeline"
@@ -24,7 +27,7 @@ import { type Keys, type LabelledConfig, meteredModel, parseModel } from "./mode
 export type PipelineSpec =
   | { kind: "single" | "repair"; model: LabelledConfig; label: string }
   | {
-      kind: "structured" | "verified"
+      kind: "structured" | "verified" | "adaptive"
       model: LabelledConfig
       escalate: LabelledConfig | null
       label: string
@@ -32,7 +35,7 @@ export type PipelineSpec =
 
 export function parsePipeline(spec: string): PipelineSpec {
   const [kind, models = ""] = spec.trim().split("/")
-  if (kind === "structured" || kind === "verified") {
+  if (kind === "structured" || kind === "verified" || kind === "adaptive") {
     const [first, second] = models.split(">")
     const model = parseModel(first)
     const escalate = second ? parseModel(second) : null
@@ -47,7 +50,9 @@ export function parsePipeline(spec: string): PipelineSpec {
     const model = parseModel(models)
     return { kind, model, label: `${kind} ${model.label}` }
   }
-  throw new Error(`Unknown pipeline "${spec}". Use single/, repair/, structured/ or verified/.`)
+  throw new Error(
+    `Unknown pipeline "${spec}". Use single/, repair/, structured/, verified/ or adaptive/.`
+  )
 }
 
 export type PipelineResult = {
@@ -72,24 +77,54 @@ export async function runPipeline(
 ): Promise<PipelineResult> {
   const meter = { costUsd: 0 as number | null }
   const model = meteredModel(spec.model, keys, meter)
-  if (spec.kind === "structured" || spec.kind === "verified") {
-    const verifier =
-      spec.kind === "verified" && keys.gemini
-        ? createDraftVerifier(createDecisionClient(keys.gemini, "gemini-decision-2"))
+  if (spec.kind === "structured" || spec.kind === "verified" || spec.kind === "adaptive") {
+    const decisionClient =
+      (spec.kind === "verified" || spec.kind === "adaptive") && keys.gemini
+        ? createDecisionClient(keys.gemini, "gemini-decision-2")
         : null
+    const decisionPrice = PRICES["gemini-decision-2"]?.current
+    let extraDecisionCost = 0
+    let activeModel = model
+    let detectedSourceMethod = null
+    if (spec.kind === "adaptive" && decisionClient) {
+      const classified = await classifyRecipeForConversion(decisionClient, job.recipe)
+      if (decisionPrice) {
+        extraDecisionCost += costOf(decisionPrice, {
+          inputTokens: classified.usage.inputTokens,
+          outputTokens: 0,
+          thinkingTokens: 0,
+          firstChunkMs: null,
+          firstTokenMs: null,
+          modelMs: classified.usage.ms,
+        })
+      }
+      const chosenLevel = adaptiveThinkingLevel(
+        classified.fits[job.target].rating,
+        spec.model.model,
+        null
+      )
+      activeModel = meteredModel({ ...spec.model, setting: chosenLevel }, keys, meter)
+      if (
+        classified.detectedMethod &&
+        classified.methodConfidence >= SOURCE_METHOD_CONFIDENCE_THRESHOLD
+      ) {
+        detectedSourceMethod = classified.detectedMethod
+      }
+    }
+    const verifier = decisionClient ? createDraftVerifier(decisionClient) : null
     const outcome = await runRecipeVersionPipeline({
       system: SYSTEM_INSTRUCTION,
-      prompt: buildPrompt(job.recipe, job.target, ""),
+      prompt: buildPrompt(job.recipe, job.target, "", detectedSourceMethod),
       target: job.target,
       source: job.source,
-      recipe: job.recipe,
+      recipe: detectedSourceMethod ? { ...job.recipe, method: detectedSourceMethod } : job.recipe,
       verifier,
-      draft: model,
+      draft: activeModel,
       escalate: spec.escalate ? meteredModel(spec.escalate, keys, meter) : null,
     })
-    const decisionPrice = PRICES["gemini-decision-2"]?.current
     const decisionCost =
-      outcome.decisionUsage && decisionPrice
+      extraDecisionCost +
+      (outcome.decisionUsage && decisionPrice
         ? costOf(decisionPrice, {
             inputTokens: outcome.decisionUsage.inputTokens,
             outputTokens: 0,
@@ -98,7 +133,7 @@ export async function runPipeline(
             firstTokenMs: null,
             modelMs: outcome.decisionUsage.ms,
           })
-        : 0
+        : 0)
     return {
       draft: outcome.draft,
       usage: outcome.usage,

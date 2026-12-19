@@ -56,7 +56,8 @@ const entries: Entry[] = [
   })),
 ]
 const pipelineModels = pipelineSpecs.flatMap(spec =>
-  (spec.kind === "structured" || spec.kind === "verified") && spec.escalate
+  (spec.kind === "structured" || spec.kind === "verified" || spec.kind === "adaptive") &&
+  spec.escalate
     ? [spec.model, spec.escalate]
     : [spec.model]
 )

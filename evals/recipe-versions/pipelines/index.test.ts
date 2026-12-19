@@ -21,6 +21,12 @@ describe("parsePipeline", () => {
       escalate: { provider: "claude", model: "claude-sonnet-5-5" },
       label: "verified helium low › sonnet",
     })
+    expect(parsePipeline("adaptive/gemini-helium>claude-sonnet-5-5")).toMatchObject({
+      kind: "adaptive",
+      model: { provider: "gemini", model: "gemini-helium" },
+      escalate: { provider: "claude", model: "claude-sonnet-5-5" },
+      label: "adaptive helium › sonnet",
+    })
     expect(parsePipeline("structured/claude-haiku-5-5")).toMatchObject({
       escalate: null,
       label: "structured haiku",

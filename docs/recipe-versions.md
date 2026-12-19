@@ -90,7 +90,7 @@ Server settings (runtime environment only, never `VITE_` variables):
 | `RECIPE_VERSION_MODEL` | Model that drafts versions. A `claude-…` model (for example `claude-sonnet-5-5`) uses Claude; anything else uses Gemini. Default: `GEMINI_MODEL`. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini key and model (default `gemini-helium`). |
 | `GEMINI_DECISION_MODEL` | Gemini Decisions API model used for preflight hints, source-method classification and semantic draft verification (default `gemini-decision-2`; `none` turns it off). |
-| `GEMINI_THINKING_LEVEL` | `minimal`, `low`, `medium`, `high` or `xhigh` (default `low`). |
+| `GEMINI_THINKING_LEVEL` | `minimal`, `low`, `medium`, `high` or `xhigh`. When unset, `gemini-helium` adapts per recipe using `gemini-decision-2`'s fit rating (`good` → `minimal`, `moderate` → `low`, `poor` → `medium`). |
 | `CLAUDE_API_KEY` | Claude key (`ANTHROPIC_API_KEY` also works). |
 | `CLAUDE_EFFORT` | `low`, `medium`, `high`, `xhigh` or `max`; unset uses the model's default. |
 | `RECIPE_ESCALATION_MODEL` | Model for a second repair attempt when the first doesn't fix every problem (default `claude-sonnet-5-5`, used only when its key is set; `none` turns it off). |
@@ -102,9 +102,9 @@ Models are called through `@tanstack/ai` (with its Gemini and Anthropic adapters
 behind a small `DraftingModel` interface in `src/server/recipeVersionModels.ts`, so
 the provider can change without touching the pipeline.
 
-1. **Preflight (optional).** Opening the page sends a non-blocking `POST /api/manaaki/recipe-versions/preflight` request to `gemini-decision-2` (when `GEMINI_API_KEY` and `GEMINI_DECISION_MODEL` are set). In a single zero-output-token pass it estimates the recipe's real cooking method (`oven`, `airFryer`, `slowCooker`, `hob`, or `noCook`) and rates how well it converts to each appliance (`good`, `moderate`, or `poor`). The setup screen uses those hints to flag tricky conversions or untagged recipes that already match another method.
-2. **Draft.** If the recipe has no explicit Mealie tool tag, `gemini-decision-2` classifies the source method so hob and no-cook recipes aren't mislabelled as oven recipes in the prompt. One call then writes the version with tagged steps: each step's text plus its zone, function, setting, minutes and whether it runs alongside the previous step.
-3. **Check.** Code works out cook and total time from the tags, checks every tagged setting against the appliance's limits (`functions` in `src/utils/householdAppliances.ts`), checks that each step's text agrees with its tags, and runs the usual automated checks. Each finding names its step. In parallel or immediately after, `gemini-decision-2` scores 6 semantic defect checks (`doneness`, `lostDetail`, `liquid`, `capacity`, `settings`, `ingredients`) plus overall quality in one fast pass (failing open if unavailable). Defects at `>= 0.50` trigger repair/escalation; defects at `>= 0.35` surface as cook-facing `ai-*` warnings in the review panel.
+1. **Preflight (optional, cached).** Opening the page sends a non-blocking `POST /api/manaaki/recipe-versions/preflight` request to `gemini-decision-2` (when `GEMINI_API_KEY` and `GEMINI_DECISION_MODEL` are set). In a single zero-output-token pass it estimates the recipe's real cooking method (`oven`, `airFryer`, `slowCooker`, `hob`, or `noCook`) and rates how well it converts to each appliance (`good`, `moderate`, or `poor`). Results are cached in memory for 10 minutes per recipe version (`recipeId` + `dateUpdated`) so drafting reuses them without a second call.
+2. **Draft.** If the recipe has no explicit Mealie tool tag, `gemini-decision-2` classifies the source method so hob and no-cook recipes aren't mislabelled as oven recipes in the prompt. When `GEMINI_THINKING_LEVEL` is unset, `gemini-helium` picks its thinking level from the target fit (`good` → `minimal`, `moderate` → `low`, `poor` → `medium`). One call then writes the version with tagged steps: each step's text plus its zone, function, setting, minutes and whether it runs alongside the previous step.
+3. **Check.** Code works out cook and total time from the tags, checks every tagged setting against the appliance's limits (`functions` in `src/utils/householdAppliances.ts`), checks that each step's text agrees with its tags, and runs the usual automated checks (including blocking stray JSON fragments and warning if a slow cooker pot is placed under a grill). Each finding names its step. Immediately after, `gemini-decision-2` scores 8 atomic semantic defect checks (`doneness`, `droppedFlavourStep`, `droppedCueOrGarnish`, `droppedRestTime`, `liquid`, `capacity`, `settings`, `ingredients`) plus overall quality in one fast pass (failing open if unavailable). Defects crossing their repair cutoff (`0.45` for detail checks, `0.50` for the rest) trigger repair/escalation; defects crossing their warning cutoff (`0.30` / `0.35`) surface as cook-facing `ai-*` warnings in the review panel.
 4. **Repair.** If anything must be fixed, the same model gets only the failing steps, their neighbours and the relevant limits, and returns replacement steps. The rest of the draft stays word for word, and a repair that doesn't reduce the problems is discarded.
 5. **Escalate.** If problems remain, the escalation model gets one more patch attempt. Whatever is left shows up on the review page as usual.
 
@@ -153,13 +153,15 @@ the prompt, model or thinking level. It runs on your machine, uses your own
    about 0.15 are noise; per-recipe counts and the categories show more.
 
 Options, as environment variables: `EVAL_DRAFTERS` (comma-separated, default
-Gemini low, medium and high, plus Claude Haiku, Sonnet and Opus when `CLAUDE_API_KEY`
+Gemini low, medium and high, plus `gemini-4-neon:low`, and Claude Haiku, Sonnet and Opus when `CLAUDE_API_KEY`
 is set; each is `gemini[-<model>][:level]` or `claude-<model>[:effort]`, or a full pipeline such as
-`structured/gemini-helium:low>claude-sonnet-5-5` or `verified/gemini-helium:low>claude-sonnet-5-5`
-to include the live `gemini-decision-2` verifier),
+`structured/gemini-helium:low>claude-sonnet-5-5`, `verified/gemini-helium:low>claude-sonnet-5-5`
+(live `gemini-decision-2` verifier) or `adaptive/gemini-helium>claude-sonnet-5-5`
+(adaptive thinking routing + live atomic verifier)),
 `EVAL_CASES` (comma-separated slugs), `EVAL_REPEATS` (default 1), `EVAL_JUDGE=0` to
 skip the judge, `EVAL_JUDGE_MODEL` (default `claude-opus-5-5` when there's a Claude key,
-otherwise `GEMINI_MODEL`; set `gemini-decision-2` for a fast zero-output-token rubric judge at ~`$0.00034`/draft),
+otherwise `GEMINI_MODEL`; set `gemini-decision-2` for a fast zero-output-token rubric judge at ~`$0.00034`/draft,
+or `gemini-4-neon` for an independent Gemini frontier judge),
 `EVAL_CONCURRENCY` (default 3) and `EVAL_RECIPE_SOURCE` (default the live site). Each
 draft costs one judge call too, so 20 recipes × 6 drafters is 120 drafts plus 120
 judge calls.
@@ -213,9 +215,58 @@ On the 5 hardest recipes from that set (still judged by Opus 5.5), `v4` scored:
 | `v4` `gemini-helium:low` | 4.40 | 4.40 | 5.00 | 0.20 | 0.60 |
 | `v4` `verified` `gemini-helium:low` (0.50/0.35) | 4.20 | 4.20 | 4.60 | 0.60 | 0.60 |
 
-Default settings stay at `GEMINI_MODEL=gemini-helium`, `GEMINI_THINKING_LEVEL=low`, and
-`GEMINI_DECISION_MODEL=gemini-decision-2`. The 5-recipe re-eval is a small sample, so keep
-re-checking with `pnpm eval:recipe-versions` across all 20 recipes before raising defaults.
+Default settings stay at `GEMINI_MODEL=gemini-helium` and `GEMINI_DECISION_MODEL=gemini-decision-2`,
+with `GEMINI_THINKING_LEVEL` unset so `gemini-helium` adapts per recipe.
+
+#### Prompt `v5` & adaptive routing (December 2026)
+
+Prompt `v5` added PossibleCooker grill-safety (`transfer to a shallow ovenproof dish`) and
+Simmer count-up timer guidance, deterministic `stray-json` blocking and `pot-under-grill`
+warnings, atomic `lostDetail` Decisions checks (`droppedFlavourStep`, `droppedCueOrGarnish`,
+`droppedRestTime` at `0.45`/`0.30`), and adaptive thinking routing (`good` → `minimal`,
+`moderate` → `low`, `poor` → `medium`).
+
+**Full 20 recipes, judged by `gemini-decision-2`:**
+
+| Drafter | Failed | Median s | Median thinking | Must-fix | Warnings | Overall | Cost / draft |
+|---|---|---|---|---|---|---|---|
+| `structured/gemini-helium:minimal>claude-sonnet-5-5` | 0 | 4.1 | 0 | 0 | 4 | 4.20 | $0.0126 |
+| `structured/gemini-helium:low>claude-sonnet-5-5` | 0 | 8.0 | 1,069 | 0 | 6 | 4.23 | $0.0208 |
+| `adaptive/gemini-helium>claude-sonnet-5-5` | 0 | 7.1 | 0 | 0 | 5 | 4.22 | $0.0188 |
+
+**Same 10-recipe benchmark set as `v3`, judged by Claude Opus 5.5:**
+
+| Drafter | Median s | Must-fix | Repairs (fixed) | Overall | Appliance | Completeness | Lost detail / draft | Cost / draft |
+|---|---|---|---|---|---|---|---|---|
+| `v5` `structured/gemini-helium:minimal>claude-sonnet-5-5` | 6.5 | 0 | 3 (3) | 4.50 | 4.60 | 4.50 | 0.40 | $0.0125 |
+| `v5` `structured/gemini-helium:low>claude-sonnet-5-5` | 8.7 | 1 | 1 (0) | 4.40 | 4.60 | 4.80 | 0.10 | $0.0230 |
+| `v5` `adaptive/gemini-helium>claude-sonnet-5-5` | 9.5 | 0 | 5 (5) | 4.40 | 4.70 | 4.90 | 0.10 | $0.0171 |
+
+`adaptive` kept `good`-fit dishes fast (`12/20` routed to `minimal` in the full run), cut
+cost by 26% vs `low`, delivered the highest appliance (`4.70`) and completeness (`4.90`)
+scores on Opus 5.5, fixed all 5 repairs with zero escalations, and cut `lostDetail` from
+`0.40` (on `minimal`) down to `0.10`. On the `low` arm, `stray-json` caught a real corrupted
+`name` tail emitted by `gemini-helium`.
+
+#### Frontier benchmark: Neon vs Opus vs Adaptive Helium (December 2026)
+
+Same 10-recipe benchmark set on prompt `v5`, judged by both Claude Opus 5.5 (high effort)
+and Gemini 4 Neon (medium thinking):
+
+| Drafter | Median s | Must-fix | Repairs | Opus overall | Neon overall | Clarity (Opus) | Timings (Opus) | Cost / draft |
+|---|---|---|---|---|---|---|---|---|
+| `adaptive/gemini-helium>claude-sonnet-5-5` | 5.8 | 0 | 2 (2) | 4.20 | 4.40 | 4.30 | 4.00 | $0.0162 |
+| `structured/gemini-4-neon:low` | 20.2 | 0 | 0 | 4.80 | 4.40 | 4.90 | 4.30 | $0.0498 |
+| `structured/claude-opus-5-5` | 26.2 | 0 | 0 | 4.60 | 4.60 | 4.40 | 4.00 | $0.0675 |
+
+As a **drafter**, `gemini-4-neon:low` beat `claude-opus-5-5` on Opus's own grading (`4.80` vs
+`4.60`), speed (`20.2 s` vs `26.2 s`), and cost (`$0.0498` vs `$0.0675`, 26% cheaper), with
+zero repairs and the strongest clarity (`4.90`), timings (`4.30`), and capacity (`0.10` issues/draft
+vs `0.60` on Opus). As a **judge** across the 30 drafts, Neon (`medium`, 16.3 s median) matched
+Opus's mean (`4.47` vs `4.53`, `r = 0.301` on the narrow 4–5 range) with no self-preference bias,
+but cost `$0.0342/draft` (0% cached, below Gemini's 4,096-token implicit cache threshold) vs
+`$0.0212/draft` for Opus 5.5 (explicit 1-hour cache) and `$0.00034/draft` for `gemini-decision-2`.
+`gemini-4-neon:low` is now included in `defaultDrafters()` as a frontier benchmark reference.
 
 ## Notes
 

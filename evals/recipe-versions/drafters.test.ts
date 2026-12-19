@@ -33,16 +33,17 @@ describe("parseDrafter", () => {
     expect(() => parseDrafter("gpt-9")).toThrow(/Unknown drafter/)
     expect(() => parseDrafter("claude-haiku-5-5:turbo")).toThrow(/Unknown Claude effort/)
     expect(() => parseDrafter("gemini:extreme")).toThrow(/Unknown Gemini thinking level/)
+    expect(() => parseDrafter("gemini-4-neon:minimal")).toThrow(/not supported/)
   })
 })
 
 describe("parseDrafters", () => {
   it("adds Haiku, Sonnet and Opus only when there's a Claude key", () => {
-    expect(parseDrafters(undefined, false)).toHaveLength(3)
+    expect(parseDrafters(undefined, false)).toHaveLength(4)
     expect(
       parseDrafters(undefined, true)
         .map(d => d.label)
-        .slice(3)
+        .slice(4)
     ).toEqual(["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"])
   })
 })

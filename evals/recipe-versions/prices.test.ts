@@ -43,10 +43,14 @@ describe("costOf", () => {
     )
   })
 
-  it("prices gemini-helium and gemini-decision-2 accurately", () => {
+  it("prices gemini-helium, gemini-4-neon and gemini-decision-2 accurately", () => {
     const helium = PRICES["gemini-helium"].current
     expect(costOf(helium, { ...usage, cachedInputTokens: 1000 })).toBeCloseTo(
       (2000 * 1.5 + 1000 * 0.075 + 1000 * 7.5) / 1_000_000
+    )
+    const neon = PRICES["gemini-4-neon"].current
+    expect(costOf(neon, { ...usage, cachedInputTokens: 1000 })).toBeCloseTo(
+      (2000 * 3 + 1000 * 0.15 + 1000 * 15) / 1_000_000
     )
     const decision = PRICES["gemini-decision-2"].current
     expect(costOf(decision, { ...usage, outputTokens: 0 })).toBeCloseTo((3000 * 0.1) / 1_000_000)

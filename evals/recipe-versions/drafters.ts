@@ -16,6 +16,9 @@ export function parseDrafter(spec: string): DrafterSpec {
     if (setting && !GEMINI_LEVELS.has(setting)) {
       throw new Error(`Unknown Gemini thinking level "${setting}" in ${spec}`)
     }
+    if (name === "gemini-4-neon" && setting === "minimal") {
+      throw new Error(`"minimal" thinking is not supported for ${name}`)
+    }
     return {
       label: `${name}${suffix || " default"}`,
       provider: "gemini",
@@ -40,7 +43,7 @@ export function parseDrafter(spec: string): DrafterSpec {
 }
 
 export function defaultDrafters(hasClaude: boolean): string[] {
-  const gemini = ["gemini:low", "gemini:medium", "gemini:high"]
+  const gemini = ["gemini:low", "gemini:medium", "gemini:high", "gemini-4-neon:low"]
   return hasClaude
     ? [...gemini, "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]
     : gemini
