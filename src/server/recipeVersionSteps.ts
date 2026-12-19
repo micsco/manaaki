@@ -6,19 +6,41 @@ import { planCookMinutes, validatePlan } from "../utils/recipeVersionPlan"
 import { draftSchema } from "./recipeVersionSchema"
 
 export const taggedStepSchema = z.object({
-  text: z.string().min(1).max(2000),
-  zone: z.string().nullable(),
-  function: z.string().nullable(),
-  setting: z.string().nullable(),
-  minutes: z.number().int().nullable(),
-  alongsidePrevious: z.boolean(),
+  text: z
+    .string()
+    .min(1)
+    .max(2000)
+    .describe("Step instruction text matching the function, setting and time tags."),
+  zone: z
+    .string()
+    .nullable()
+    .describe("Zone 1, Zone 2, pot, hob, oven, or null if not tied to a specific zone."),
+  function: z
+    .string()
+    .nullable()
+    .describe("Appliance function name, or Hob, Oven or Rest for steps outside it; null if none."),
+  setting: z.string().nullable().describe("Temperature (°C), LO or HI, or null if none."),
+  minutes: z
+    .number()
+    .int()
+    .nullable()
+    .describe("Minutes spent on heat or in the appliance, or null for untimed hands-on prep."),
+  alongsidePrevious: z
+    .boolean()
+    .describe("True when this step runs at the same time as the previous timed step."),
 })
 
 export type TaggedStep = z.infer<typeof taggedStepSchema>
 
 export const structuredDraftSchema = draftSchema
   .omit({ steps: true, cookMinutes: true, totalMinutes: true })
-  .extend({ steps: z.array(taggedStepSchema).min(1).max(40), waitingMinutes: z.number().int() })
+  .extend({
+    steps: z.array(taggedStepSchema).min(1).max(40).describe("Ordered tagged cooking steps."),
+    waitingMinutes: z
+      .number()
+      .int()
+      .describe("Marinating, chilling or resting time in minutes, matching waitingNote."),
+  })
 
 export type StructuredDraft = z.infer<typeof structuredDraftSchema>
 

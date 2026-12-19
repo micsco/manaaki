@@ -76,6 +76,7 @@ const request = (
   })
 
 const fixLo = {
+  name: null,
   edits: [{ step: 2, replacement: slow("Slow Cook on LO for 7 hours, until tender.", "LO", 420) }],
   prepMinutes: null,
   waitingMinutes: null,
@@ -123,7 +124,7 @@ describe("runRecipeVersionPipeline", () => {
   })
 
   it("escalates when the first repair doesn't fix everything, and ignores a repair that makes no progress", async () => {
-    const unhelpful = { edits: [], prepMinutes: null, waitingMinutes: null }
+    const unhelpful = { name: null, edits: [], prepMinutes: null, waitingMinutes: null }
     const drafter = fakeModel([bad, unhelpful])
     const sonnet = fakeModel([fixLo], "claude-sonnet-5-5")
     const onProgress = vi.fn()
@@ -140,7 +141,7 @@ describe("runRecipeVersionPipeline", () => {
   })
 
   it("keeps the best draft when neither repair helps", async () => {
-    const nothing = { edits: [], prepMinutes: null, waitingMinutes: null }
+    const nothing = { name: null, edits: [], prepMinutes: null, waitingMinutes: null }
     const outcome = await request(fakeModel([bad, nothing]), fakeModel([nothing]))
     expect(outcome).toMatchObject({ repairFixed: false, escalated: true, escalationFixed: false })
     expect(outcome.draft.steps[1]).toMatch(/LO for 4 hours/)
@@ -149,7 +150,12 @@ describe("runRecipeVersionPipeline", () => {
   it("triggers repair from high-confidence semantic defects and records decision usage", async () => {
     const drafter = fakeModel([
       good,
-      { edits: [{ step: 1, replacement: step({}) }], prepMinutes: null, waitingMinutes: null },
+      {
+        name: null,
+        edits: [{ step: 1, replacement: step({}) }],
+        prepMinutes: null,
+        waitingMinutes: null,
+      },
     ])
     const verify = vi
       .fn()
@@ -274,8 +280,29 @@ describe("patchPrompt and applyPatch", () => {
     expect(prompt).not.toContain("Step 1:")
   })
 
+  it("repairs a corrupted recipe name containing stray JSON", async () => {
+    const corrupted: StructuredDraft = {
+      ...good,
+      name: 'Stew (Slow cooker)}{"name":"Stew (Slow cooker)"}',
+    }
+    const drafter = fakeModel([
+      corrupted,
+      { name: "Stew (Slow cooker)", edits: [], prepMinutes: null, waitingMinutes: null },
+    ])
+    const outcome = await request(drafter)
+    expect(outcome).toMatchObject({
+      initialProblems: 1,
+      repairRan: true,
+      repairFixed: true,
+      escalated: false,
+    })
+    expect(drafter.prompts[1]).toContain(`Name: ${corrupted.name}`)
+    expect(outcome.draft.name).toBe("Stew (Slow cooker)")
+  })
+
   it("replaces only the edited steps and ignores out-of-range step numbers", () => {
     const patched = applyPatch(bad, {
+      name: null,
       edits: [...fixLo.edits, { step: 9, replacement: step({}) }],
       prepMinutes: 20,
       waitingMinutes: null,
