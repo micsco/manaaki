@@ -21,6 +21,14 @@ files = '\.(ts|tsx)$'
 pass_filenames = false
 
 [[repos.hooks]]
+id = "check-skills"
+name = "Agent skill validation"
+entry = "pnpm check:skills"
+language = "system"
+files = '(^\.agents/skills/|scripts/check-skills\.mjs$|skills-lock\.json$)'
+pass_filenames = false
+
+[[repos.hooks]]
 id = "test"
 name = "Unit tests"
 entry = "pnpm test"

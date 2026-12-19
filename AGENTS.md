@@ -116,6 +116,7 @@ shell scripts. See `.agents/skills/prek/AGENTS.md` for the full reference.
 |------|-------|-------------|
 | `lint-format` | pre-commit | `pnpm check:fix` |
 | `type-check` | pre-commit | `pnpm type-check` |
+| `check-skills` | pre-commit | `pnpm check:skills` |
 | `test` | pre-push | `pnpm test` |
 | `build` | pre-push | `pnpm build` |
 

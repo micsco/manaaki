@@ -38,6 +38,7 @@ Config file: `prek.toml` at the repo root.
 |------|-------|---------|---------|
 | `lint-format` | pre-commit | `pnpm check:fix` | Lint + format with auto-fix (oxlint + oxfmt) |
 | `type-check` | pre-commit | `pnpm type-check` | TypeScript type safety |
+| `check-skills` | pre-commit | `pnpm check:skills` | Validate Agent Skills in `.agents/skills/` |
 | `test` | pre-push | `pnpm test` | Full unit test suite |
 | `build` | pre-push | `pnpm build` | Verify the app builds |
 

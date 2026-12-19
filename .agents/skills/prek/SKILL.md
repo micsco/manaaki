@@ -34,6 +34,7 @@ Config file: `prek.toml` at the repository root.
 | ---- | ----- | ------- | ------- |
 | `lint-format` | pre-commit | `pnpm check:fix` | Lint and format with `oxlint` + `oxfmt` |
 | `type-check` | pre-commit | `pnpm type-check` | TypeScript type check |
+| `check-skills` | pre-commit | `pnpm check:skills` | Validate Agent Skills in `.agents/skills/` |
 | `test` | pre-push | `pnpm test` | Full Vitest unit test suite |
 | `build` | pre-push | `pnpm build` | Verify production build |
 
