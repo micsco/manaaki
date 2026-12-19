@@ -7,28 +7,35 @@ Mealie instance via a generated `@hey-api/openapi-ts` client.
 
 ### API proxy architecture
 
-The Mealie API token lives **only on the server** — it is never in the JS bundle.
-In production, nginx (inside the container) acts as a reverse proxy: it adds the
-`Authorization: Bearer` header to `/api/*` requests and only exposes a GET-only
-allowlist of Mealie endpoints. See `.devin/skills/nginx-api-proxy/SKILL.md` for
-full documentation.
+Mealie credentials live **only on the server** — never in the JS bundle. In
+production, nginx (port 80) serves static files, proxies `/ingest/*` to PostHog,
+and forwards `/api/*` and SSR requests to the loopback Node BFF (`server.js` on
+`127.0.0.1:3000`). The BFF enforces CSRF and route allowlists (`src/server/allowlist.ts`)
+and injects `Authorization: Bearer` using either the signed-in user's Mealie JWT
+from the encrypted session cookie or `MEALIE_READONLY_TOKEN` for anonymous
+read-only routes. See `.agents/skills/nginx-api-proxy/SKILL.md` for full
+documentation.
 
 **Runtime environment variables** (set in Dokploy → Environment, not build args):
 
 | Variable | Purpose |
 |----------|---------|
-| `MEALIE_API_TOKEN` | Long-lived Mealie API token |
 | `MEALIE_INTERNAL_URL` | Docker-internal URL for Mealie (e.g. `http://scottfamilynz-mealie-cvtizz-mealie-1:9000`) |
+| `MEALIE_READONLY_TOKEN` | Shared Mealie API token used for anonymous, read-only browsing |
+| `SESSION_SECRET` | Secret encrypting the Manaaki session cookie (`>= 16` chars enforced in production; 32+ recommended) |
+| `PUBLIC_ORIGIN` | Optional. Canonical public origin for OIDC `redirect_uri` and CSRF `Origin` validation |
 | `POSTHOG_PROJECT_TOKEN` | Optional. Server traces, metrics and AI events; defaults to the build's `VITE_PUBLIC_POSTHOG_PROJECT_TOKEN` |
 | `POSTHOG_INGESTION_HOST` | Optional. Defaults to `https://eu.i.posthog.com` |
 
 Server tracing, metrics and AI observability are described in `docs/observability.md`.
 
-For local development, copy `.env.example` to `.env` and set both vars. The Vite
-dev proxy in `vite.config.ts` injects the token identically to nginx.
+For local development, copy `.env.example` to `.env` and set `MEALIE_INTERNAL_URL`,
+`MEALIE_READONLY_TOKEN`, and `SESSION_SECRET`. `vite.config.ts` loads those into
+`process.env` so the TanStack Start BFF routes handle `/api/*` directly (no Vite
+proxy is used for `/api/*`); Vite still proxies `/ingest/*` to PostHog.
 
 **Do not** set `VITE_MEALIE_API_TOKEN` or `VITE_MEALIE_BASE_URL` — those were
-removed to prevent the token from leaking into the JS bundle.
+removed to prevent tokens from leaking into the JS bundle.
 
 ## Code Style
 
@@ -130,6 +137,6 @@ Before editing files for a substantial task:
 These live under `.devin/skills/<name>/SKILL.md` (not managed by intent) — read the
 SKILL.md directly when the task matches:
 
-- **nginx-api-proxy** — adding api endpoints, changing the mealie token, nginx proxy config, allowed routes, internal docker url, mealie connectivity, or `MEALIE_API_TOKEN` / `MEALIE_INTERNAL_URL`
+- **nginx-api-proxy** — adding Mealie API endpoints, changing nginx routing/headers/rate limits, PostHog `/ingest` proxy, allowed routes, internal Docker URL, Mealie connectivity, or `MEALIE_INTERNAL_URL` / `MEALIE_READONLY_TOKEN` / `SESSION_SECRET`
 - **react-testing** — writing tests, setting up vitest, react testing library, playwright, unit/component/hook/e2e tests, mocking, userEvent, screen queries, jest-dom, or debugging act warnings
 - **prek** — adding, removing, or modifying git hooks, changing hook stages, debugging hooks not running, reinstalling prek after cloning, or understanding what runs on commit or push
