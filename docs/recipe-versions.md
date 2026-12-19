@@ -88,8 +88,8 @@ Server settings (runtime environment only, never `VITE_` variables):
 | Variable | Purpose |
 |---|---|
 | `RECIPE_VERSION_MODEL` | Model that drafts versions. A `claude-…` model (for example `claude-sonnet-5-5`) uses Claude; anything else uses Gemini. Default: `GEMINI_MODEL`. |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini key and model (default `gemini-3.8-flash`). |
-| `GEMINI_THINKING_LEVEL` | `minimal`, `low`, `medium` or `high` (default `low`). |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini key and model (default `gemini-helium`). |
+| `GEMINI_THINKING_LEVEL` | `minimal`, `low`, `medium`, `high` or `xhigh` (default `low`). |
 | `CLAUDE_API_KEY` | Claude key (`ANTHROPIC_API_KEY` also works). |
 | `CLAUDE_EFFORT` | `low`, `medium`, `high`, `xhigh` or `max`; unset uses the model's default. |
 | `RECIPE_ESCALATION_MODEL` | Model for a second repair attempt when the first doesn't fix every problem (default `claude-sonnet-5-5`, used only when its key is set; `none` turns it off). |

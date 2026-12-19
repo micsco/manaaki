@@ -86,7 +86,7 @@ describe("server env", () => {
     delete process.env.GEMINI_MODEL
     delete process.env.RECIPE_VERSION_DRAFTS_PER_HOUR
     expect(geminiApiKey()).toBeNull()
-    expect(geminiModel()).toBe("gemini-3.8-flash")
+    expect(geminiModel()).toBe("gemini-helium")
     expect(recipeVersionDraftsPerHour()).toBe(10)
     process.env.GEMINI_API_KEY = "key"
     process.env.GEMINI_MODEL = "gemini-other"
@@ -97,6 +97,10 @@ describe("server env", () => {
     expect(geminiThinkingLevel()).toBeNull()
     process.env.GEMINI_THINKING_LEVEL = " LOW "
     expect(geminiThinkingLevel()).toBe("low")
+    process.env.GEMINI_THINKING_LEVEL = "xhigh"
+    expect(geminiThinkingLevel()).toBe("xhigh")
+    process.env.GEMINI_THINKING_LEVEL = "minimal"
+    expect(geminiThinkingLevel()).toBe("minimal")
     process.env.GEMINI_THINKING_LEVEL = "max"
     expect(geminiThinkingLevel()).toBeNull()
   })
@@ -132,7 +136,7 @@ describe("server env", () => {
       "GEMINI_MODEL",
     ])
       delete process.env[key]
-    expect(recipeVersionModel()).toBe("gemini-3.8-flash")
+    expect(recipeVersionModel()).toBe("gemini-helium")
     expect(claudeApiKey()).toBeNull()
     expect(claudeEffort()).toBeNull()
     process.env.RECIPE_VERSION_MODEL = " claude-sonnet-5-5 "

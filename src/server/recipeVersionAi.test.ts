@@ -95,7 +95,7 @@ describe("choosing the models", () => {
   it("drafts with Gemini at low thinking by default, escalating to Sonnet only with a Claude key", () => {
     expect(draftModelConfig()).toEqual({
       provider: "gemini",
-      model: "gemini-3.8-flash",
+      model: "gemini-helium",
       setting: "low",
     })
     expect(escalationModelConfig()).toBeNull()
@@ -136,13 +136,13 @@ describe("generateRecipeVersionDraft", () => {
     expect(request.target).toBe("airFryer")
     expect(request.source).toBe(ovenSource)
     expect(vi.mocked(createDraftingModel).mock.calls).toEqual([
-      [{ provider: "gemini", model: "gemini-3.8-flash", setting: "low" }, "gemini-key"],
+      [{ provider: "gemini", model: "gemini-helium", setting: "low" }, "gemini-key"],
       [{ provider: "claude", model: "claude-sonnet-5-5", setting: null }, "claude-key"],
     ])
     expect(result.draft).toEqual(goodAirFryerDraft)
     expect(result.stepTags).toEqual(goodAirFryerStepTags)
     expect(result.usage).toMatchObject({
-      model: "gemini-3.8-flash",
+      model: "gemini-helium",
       escalationModel: "claude-sonnet-5-5",
       thinkingLevel: "low",
       promptVersion: PROMPT_VERSION,

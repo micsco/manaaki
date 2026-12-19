@@ -1,3 +1,4 @@
+import { geminiModel } from "../../../src/server/env"
 import {
   createDraftingModel,
   type DraftingModel,
@@ -16,7 +17,7 @@ export function parseModel(token: string): LabelledConfig {
   if (name === "gemini") {
     return {
       provider: "gemini",
-      model: "gemini-3.8-flash",
+      model: geminiModel(),
       setting,
       label: `gemini${setting ? ` ${setting}` : ""}`,
     }

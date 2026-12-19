@@ -55,7 +55,7 @@ describe("createDraftingModel", () => {
     )
     const onReasoning = vi.fn()
     const onText = vi.fn()
-    const model = createDraftingModel(modelConfig("gemini-3.8-flash", "low"), "key")
+    const model = createDraftingModel(modelConfig("gemini-helium", "low"), "key")
     const result = await model.structured("system", "prompt", schema, { onReasoning, onText })
     expect(result.data).toEqual({ steps: ["one"], quantity: null })
     expect(onReasoning).toHaveBeenCalledWith("**Planning**")
@@ -74,9 +74,12 @@ describe("createDraftingModel", () => {
       systemPrompts: ["system"],
       messages: [{ role: "user", content: "prompt" }],
       stream: true,
-      modelOptions: { maxOutputTokens: 32000 },
-      reasoning: { level: "low", summary: true },
+      modelOptions: {
+        maxOutputTokens: 32000,
+        thinkingConfig: { includeThoughts: true, thinkingLevel: "LOW" },
+      },
     })
+    expect(options).not.toHaveProperty("reasoning")
     expect(JSON.stringify(options.outputSchema)).not.toMatch(
       /\$defs|exclusiveMinimum|additionalProperties/
     )
@@ -111,18 +114,35 @@ describe("createDraftingModel", () => {
     })
   })
 
+  it("leaves Gemini's thinking level to the model when none is set", async () => {
+    chat.mockReturnValue(streamOf(...done({ steps: ["one"], quantity: null })))
+    const model = createDraftingModel(modelConfig("gemini-helium", null), "key")
+    await model.structured("system", "prompt", schema)
+    expect(chat.mock.calls[0][0].modelOptions).toEqual({ maxOutputTokens: 32000 })
+  })
+
+  it("asks Claude for its effort through reasoning", async () => {
+    chat.mockReturnValue(streamOf(...done({ steps: ["one"], quantity: null })))
+    const model = createDraftingModel(modelConfig("claude-sonnet-5-5", "medium"), "key")
+    await model.structured("system", "prompt", schema)
+    expect(chat.mock.calls[0][0]).toMatchObject({
+      reasoning: { level: "medium", summary: true },
+      modelOptions: { max_tokens: 32000 },
+    })
+  })
+
   it.each([
     ["429 RESOURCE_EXHAUSTED", ModelBusyError],
     ["overloaded_error", ModelBusyError],
     ["400 invalid argument", ModelCallError],
   ])("maps a run error (%s)", async (message, errorClass) => {
     chat.mockReturnValue(streamOf({ type: "RUN_ERROR", message }))
-    const model = createDraftingModel(modelConfig("gemini-3.8-flash", "low"), "key")
+    const model = createDraftingModel(modelConfig("gemini-helium", "low"), "key")
     await expect(model.structured("s", "p", schema)).rejects.toBeInstanceOf(errorClass)
   })
 
   it("rejects a missing or invalid structured result", async () => {
-    const model = createDraftingModel(modelConfig("gemini-3.8-flash", "low"), "key")
+    const model = createDraftingModel(modelConfig("gemini-helium", "low"), "key")
     chat.mockReturnValue(streamOf({ type: "RUN_FINISHED" }))
     await expect(model.structured("s", "p", schema)).rejects.toThrow(/stopped before finishing/)
     chat.mockReturnValue(streamOf(...done({ steps: [], quantity: -1 })))
@@ -138,7 +158,7 @@ describe("createDraftingModel", () => {
         yield { type: "RUN_FINISHED" }
       })()
     )
-    const model = createDraftingModel(modelConfig("gemini-3.8-flash", "low"), "key")
+    const model = createDraftingModel(modelConfig("gemini-helium", "low"), "key")
     await expect(model.structured("s", "p", schema, { signal: caller.signal })).rejects.toThrow(
       "gone"
     )

@@ -42,7 +42,7 @@ export const mealieStalledSlotHoldMs = (): number =>
   positiveInteger("MEALIE_STALLED_SLOT_HOLD_MS", 30_000)
 
 export const geminiApiKey = (): string | null => globalThis.process?.env?.GEMINI_API_KEY || null
-export const geminiModel = (): string => globalThis.process?.env?.GEMINI_MODEL || "gemini-3.8-flash"
+export const geminiModel = (): string => globalThis.process?.env?.GEMINI_MODEL || "gemini-helium"
 
 export const claudeApiKey = (): string | null =>
   globalThis.process?.env?.CLAUDE_API_KEY || globalThis.process?.env?.ANTHROPIC_API_KEY || null
@@ -63,7 +63,7 @@ export const recipeEscalationModel = (): string | null => {
   return value.toLowerCase() === "none" ? null : value
 }
 
-const THINKING_LEVELS = ["low", "medium", "high"] as const
+const THINKING_LEVELS = ["minimal", "low", "medium", "high", "xhigh"] as const
 export type GeminiThinkingLevel = (typeof THINKING_LEVELS)[number]
 export const geminiThinkingLevel = (): GeminiThinkingLevel | null => {
   const value = globalThis.process?.env?.GEMINI_THINKING_LEVEL?.trim().toLowerCase()

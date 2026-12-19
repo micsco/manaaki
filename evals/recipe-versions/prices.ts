@@ -9,6 +9,7 @@ export type Price = {
 }
 
 export const PRICES: Record<string, { current: Price; from2027?: Price }> = {
+  "gemini-helium": { current: { input: 1.5, output: 7.5, cachedInput: 0.075 } },
   "gemini-3.8-flash": {
     current: { input: 0.75, output: 3.75, cachedInput: 0.075 },
     from2027: { input: 1.5, output: 7.5, cachedInput: 0.15 },

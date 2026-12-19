@@ -91,6 +91,12 @@ type Chunk = {
   usage?: Usage
 }
 
+function geminiThinkingConfig(level: string | null) {
+  return level
+    ? { thinkingConfig: { includeThoughts: true, thinkingLevel: level.toUpperCase() } }
+    : {}
+}
+
 const BUSY = /\b(429|529)\b|RESOURCE_EXHAUSTED|overloaded|rate.?limit/i
 
 export function createDraftingModel(config: ModelConfig, apiKey: string): DraftingModel {
@@ -103,7 +109,13 @@ export function createDraftingModel(config: ModelConfig, apiKey: string): Drafti
       ? [{ content: system, metadata: { cache_control: { type: "ephemeral" } } }]
       : [system]
   const modelOptions =
-    config.provider === "gemini" ? { maxOutputTokens: 32000 } : { max_tokens: 32000 }
+    config.provider === "gemini"
+      ? { maxOutputTokens: 32000, ...geminiThinkingConfig(config.setting) }
+      : { max_tokens: 32000 }
+  const claudeReasoning =
+    config.provider === "claude" && config.setting
+      ? { reasoning: { level: config.setting, summary: true } }
+      : {}
   return {
     config,
     async structured(system, prompt, schema, hooks = {}) {
@@ -128,7 +140,7 @@ export function createDraftingModel(config: ModelConfig, apiKey: string): Drafti
           stream: true,
           modelOptions,
           abortController,
-          ...(config.setting ? { reasoning: { level: config.setting, summary: true } } : {}),
+          ...claudeReasoning,
         } as never) as AsyncIterable<Chunk>
         for await (const chunk of stream) {
           if (chunk.type === "RUN_STARTED") continue

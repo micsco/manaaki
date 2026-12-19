@@ -6,7 +6,7 @@ describe("parsePipeline", () => {
   it("reads single, repair and structured pipelines, with an optional escalation model", () => {
     expect(parsePipeline("repair/gemini:low")).toMatchObject({
       kind: "repair",
-      model: { provider: "gemini", model: "gemini-3.8-flash", setting: "low" },
+      model: { provider: "gemini", model: "gemini-helium", setting: "low" },
       label: "repair gemini low",
     })
     expect(parsePipeline("structured/gemini:low>claude-sonnet-5-5")).toMatchObject({
