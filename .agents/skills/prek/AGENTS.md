@@ -36,7 +36,7 @@ Config file: `prek.toml` at the repo root.
 
 | Hook | Stage | Command | Purpose |
 |------|-------|---------|---------|
-| `biome-check` | pre-commit | `pnpm check:fix` | Lint + format with auto-fix |
+| `lint-format` | pre-commit | `pnpm check:fix` | Lint + format with auto-fix (oxlint + oxfmt) |
 | `type-check` | pre-commit | `pnpm type-check` | TypeScript type safety |
 | `test` | pre-push | `pnpm test` | Full unit test suite |
 | `build` | pre-push | `pnpm build` | Verify the app builds |
@@ -111,7 +111,7 @@ npx prek install --overwrite --hook-type pre-push
 npx prek validate-config prek.toml
 
 # Run a specific hook manually against all files
-npx prek run biome-check --all-files
+npx prek run lint-format --all-files
 
 # Run all pre-commit hooks manually (dry run / manual check)
 npx prek run --stage pre-commit --all-files
@@ -123,7 +123,7 @@ npx prek run --stage pre-push --all-files
 SKIP=type-check git commit -m "wip"
 
 # Skip multiple hooks
-SKIP=biome-check,type-check git commit -m "wip"
+SKIP=lint-format,type-check git commit -m "wip"
 ```
 
 ---
