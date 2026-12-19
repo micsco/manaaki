@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
-import { type GoogleGenAI, ThinkingLevel } from "@google/genai"
+import type { GoogleGenAI } from "@google/genai"
 import { z } from "zod"
 
 import type { DraftRequestRecipe } from "../../src/server/recipeVersionAi"
@@ -136,26 +136,28 @@ export function geminiJudge(ai: GoogleGenAI, model: string): Judge {
     label: `${model} (high thinking)`,
     async grade(recipe, target, draft, reference = null) {
       const startedAt = performance.now()
-      const response = await ai.models.generateContent({
+      const interaction = await ai.interactions.create({
         model,
-        contents: judgePrompt(recipe, target, draft, reference),
-        config: {
-          systemInstruction: RUBRIC,
-          responseMimeType: "application/json",
-          responseJsonSchema: z.toJSONSchema(generativeVerdictSchema),
-          thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH },
+        system_instruction: RUBRIC,
+        input: judgePrompt(recipe, target, draft, reference),
+        store: false,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: z.toJSONSchema(generativeVerdictSchema),
         },
+        generation_config: { thinking_level: "high" },
       })
-      const usage = response.usageMetadata
+      const usage = interaction.usage
       return {
-        verdict: generativeVerdictSchema.parse(JSON.parse(response.text ?? "{}")),
+        verdict: generativeVerdictSchema.parse(JSON.parse(interaction.output_text ?? "{}")),
         model,
         usage: usage
           ? {
-              inputTokens: usage.promptTokenCount ?? 0,
-              cachedInputTokens: usage.cachedContentTokenCount ?? 0,
-              outputTokens: usage.candidatesTokenCount ?? 0,
-              thinkingTokens: usage.thoughtsTokenCount ?? 0,
+              inputTokens: usage.total_input_tokens ?? 0,
+              cachedInputTokens: usage.total_cached_tokens ?? 0,
+              outputTokens: usage.total_output_tokens ?? 0,
+              thinkingTokens: usage.total_thought_tokens ?? 0,
               firstChunkMs: null,
               firstTokenMs: null,
               modelMs: Math.round(performance.now() - startedAt),

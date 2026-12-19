@@ -9,48 +9,73 @@ import {
 } from "./recipeVersionModels"
 
 const chat = vi.hoisted(() => vi.fn())
-vi.mock("@tanstack/ai", () => ({ chat }))
-vi.mock("@tanstack/ai-gemini", () => ({
-  createGeminiChat: vi.fn((model: string) => ({ gemini: model })),
+const interactionsCreate = vi.hoisted(() => vi.fn())
+vi.mock("@google/genai", () => ({
+  GoogleGenAI: vi.fn().mockImplementation(function () {
+    return { interactions: { create: interactionsCreate } }
+  }),
 }))
+vi.mock("@tanstack/ai", () => ({ chat }))
 vi.mock("@tanstack/ai-anthropic", () => ({
   createAnthropicChat: vi.fn((model: string) => ({ claude: model })),
 }))
 
 const schema = z.object({
-  steps: z.array(z.string()).min(1),
-  quantity: z.number().positive().nullable(),
+  steps: z.array(z.string()).min(1).max(40).describe("Ordered cooking steps."),
+  quantity: z.number().positive().nullable().describe("Adjusted quantity."),
 })
 
-function streamOf(...chunks: Record<string, unknown>[]) {
+function streamOf(...events: Record<string, unknown>[]) {
   return (async function* () {
-    for (const chunk of chunks) yield chunk
+    for (const event of events) yield event
   })()
 }
 
-const done = (object: unknown, usage: Record<string, unknown> = {}) => [
+const claudeDone = (object: unknown, usage: Record<string, unknown> = {}) => [
   { type: "CUSTOM", name: "structured-output.complete", value: { object } },
   { type: "RUN_FINISHED", usage },
 ]
 
-beforeEach(() => chat.mockReset())
+const geminiDone = (text: string, usage: Record<string, unknown> = {}) => [
+  { event_type: "step.delta", index: 0, delta: { type: "text", text } },
+  {
+    event_type: "interaction.completed",
+    interaction: { id: "i1", status: "completed", usage },
+  },
+]
+
+beforeEach(() => {
+  chat.mockReset()
+  interactionsCreate.mockReset()
+})
 
 describe("createDraftingModel", () => {
-  it("streams reasoning and text to the hooks and reports Gemini usage", async () => {
-    chat.mockReturnValue(
+  it("streams thought summaries and text from the Gemini Interactions API with full JSON Schema", async () => {
+    interactionsCreate.mockResolvedValue(
       streamOf(
-        { type: "RUN_STARTED" },
-        { type: "REASONING_MESSAGE_CONTENT", delta: "**Planning**" },
-        { type: "TEXT_MESSAGE_CONTENT", delta: '{"steps":["one"],' },
-        ...done(
-          { steps: ["one"], quantity: null },
-          {
-            promptTokens: 1000,
-            promptTokensDetails: { cachedTokens: 600 },
-            completionTokens: 300,
-            completionTokensDetails: { reasoningTokens: 700 },
-          }
-        )
+        { event_type: "interaction.created", interaction: { id: "i1", status: "in_progress" } },
+        { event_type: "interaction.status_update", status: "in_progress" },
+        { event_type: "step.start", index: 0, step: { type: "thought" } },
+        {
+          event_type: "step.delta",
+          index: 0,
+          delta: { type: "thought_summary", content: { type: "text", text: "**Planning**" } },
+        },
+        { event_type: "step.delta", index: 1, delta: { type: "text", text: '{"steps":["one"],' } },
+        { event_type: "step.delta", index: 1, delta: { type: "text", text: '"quantity":null}' } },
+        {
+          event_type: "interaction.completed",
+          interaction: {
+            id: "i1",
+            status: "completed",
+            usage: {
+              total_input_tokens: 1000,
+              total_cached_tokens: 600,
+              total_output_tokens: 300,
+              total_thought_tokens: 700,
+            },
+          },
+        }
       )
     )
     const onReasoning = vi.fn()
@@ -68,27 +93,50 @@ describe("createDraftingModel", () => {
       outputTokens: 300,
       thinkingTokens: 700,
     })
+    expect(result.usage.firstChunkMs).toBeGreaterThanOrEqual(0)
     expect(result.usage.firstTokenMs).toBeGreaterThanOrEqual(0)
-    const options = chat.mock.calls[0][0]
-    expect(options).toMatchObject({
-      systemPrompts: ["system"],
-      messages: [{ role: "user", content: "prompt" }],
+    const [params, options] = interactionsCreate.mock.calls[0]
+    expect(params).toMatchObject({
+      model: "gemini-helium",
+      system_instruction: "system",
+      input: "prompt",
+      store: false,
       stream: true,
-      modelOptions: {
-        maxOutputTokens: 32768,
-        thinkingConfig: { includeThoughts: true, thinkingLevel: "LOW" },
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
       },
-      reasoning: { level: "low", summary: true },
+      generation_config: {
+        max_output_tokens: 32768,
+        thinking_level: "low",
+        thinking_summaries: "auto",
+      },
     })
-    expect(JSON.stringify(options.outputSchema)).not.toMatch(
-      /\$defs|exclusiveMinimum|additionalProperties/
-    )
+    expect(params.response_format.schema.properties.steps).toMatchObject({
+      minItems: 1,
+      description: "Ordered cooking steps.",
+    })
+    expect(params.response_format.schema.properties.steps).not.toHaveProperty("maxItems")
+    expect(params.response_format.schema.properties.quantity).toMatchObject({
+      description: "Adjusted quantity.",
+    })
+    expect(options.signal).toBeInstanceOf(AbortSignal)
+  })
+
+  it("omits thinking options when no Gemini setting is configured", async () => {
+    interactionsCreate.mockResolvedValue(streamOf(...geminiDone('{"steps":["one"],"quantity":1}')))
+    const model = createDraftingModel(modelConfig("gemini-helium", null), "key")
+    const result = await model.structured("system", "prompt", schema)
+    expect(result.data).toEqual({ steps: ["one"], quantity: 1 })
+    expect(interactionsCreate.mock.calls[0][0].generation_config).toEqual({
+      max_output_tokens: 32768,
+    })
   })
 
   it("passes the zod schema to Claude, caches its system prompt and leaves its thinking tokens unknown", async () => {
     chat.mockReturnValue(
       streamOf(
-        ...done(
+        ...claudeDone(
           { steps: ["one"], quantity: 2 },
           {
             promptTokens: 1500,
@@ -115,33 +163,65 @@ describe("createDraftingModel", () => {
   })
 
   it.each([
-    ["429 RESOURCE_EXHAUSTED", ModelBusyError],
-    ["overloaded_error", ModelBusyError],
-    ["400 invalid argument", ModelCallError],
-  ])("maps a run error (%s)", async (message, errorClass) => {
-    chat.mockReturnValue(streamOf({ type: "RUN_ERROR", message }))
-    const model = createDraftingModel(modelConfig("gemini-3.8-flash", "low"), "key")
+    ["429", "RESOURCE_EXHAUSTED", ModelBusyError],
+    ["529", "overloaded_error", ModelBusyError],
+    ["400", "invalid argument", ModelCallError],
+  ])("maps a Gemini SSE error event (%s %s)", async (code, message, errorClass) => {
+    interactionsCreate.mockResolvedValue(
+      streamOf({ event_type: "error", error: { code, message } })
+    )
+    const model = createDraftingModel(modelConfig("gemini-helium", "low"), "key")
     await expect(model.structured("s", "p", schema)).rejects.toBeInstanceOf(errorClass)
   })
 
-  it("rejects a missing or invalid structured result", async () => {
-    const model = createDraftingModel(modelConfig("gemini-3.8-flash", "low"), "key")
-    chat.mockReturnValue(streamOf({ type: "RUN_FINISHED" }))
+  it.each([
+    ["429 rate limit exceeded", ModelBusyError],
+    ["500 internal error", ModelCallError],
+  ])("maps a thrown Gemini request error (%s)", async (message, errorClass) => {
+    interactionsCreate.mockRejectedValue(new Error(message))
+    const model = createDraftingModel(modelConfig("gemini-helium", "low"), "key")
+    await expect(model.structured("s", "p", schema)).rejects.toBeInstanceOf(errorClass)
+  })
+
+  it("maps a failed interaction status to ModelCallError", async () => {
+    interactionsCreate.mockResolvedValue(
+      streamOf({
+        event_type: "interaction.completed",
+        interaction: { id: "i1", status: "failed" },
+      })
+    )
+    const model = createDraftingModel(modelConfig("gemini-helium", "low"), "key")
+    await expect(model.structured("s", "p", schema)).rejects.toBeInstanceOf(ModelCallError)
+  })
+
+  it("rejects empty, malformed JSON or schema-invalid Gemini results", async () => {
+    const model = createDraftingModel(modelConfig("gemini-helium", "low"), "key")
+    interactionsCreate.mockResolvedValue(
+      streamOf({
+        event_type: "interaction.completed",
+        interaction: { id: "i1", status: "completed" },
+      })
+    )
     await expect(model.structured("s", "p", schema)).rejects.toThrow(/stopped before finishing/)
-    chat.mockReturnValue(streamOf(...done({ steps: [], quantity: -1 })))
+    interactionsCreate.mockResolvedValue(streamOf(...geminiDone('{"steps":["one"')))
+    await expect(model.structured("s", "p", schema)).rejects.toThrow(/stopped before finishing/)
+    interactionsCreate.mockResolvedValue(streamOf(...geminiDone('{"steps":[],"quantity":-1}')))
     await expect(model.structured("s", "p", schema)).rejects.toThrow(/incomplete draft/)
   })
 
-  it("aborts the run when the caller's signal aborts", async () => {
+  it("aborts the Gemini interaction when the caller's signal aborts", async () => {
     const caller = new AbortController()
-    chat.mockImplementation((options: { abortController: AbortController }) =>
+    interactionsCreate.mockImplementation((_params: unknown, options: { signal: AbortSignal }) =>
       (async function* () {
         caller.abort(new DOMException("gone", "AbortError"))
-        expect(options.abortController.signal.aborted).toBe(true)
-        yield { type: "RUN_FINISHED" }
+        expect(options.signal.aborted).toBe(true)
+        yield {
+          event_type: "interaction.completed",
+          interaction: { id: "i1", status: "cancelled" },
+        }
       })()
     )
-    const model = createDraftingModel(modelConfig("gemini-3.8-flash", "low"), "key")
+    const model = createDraftingModel(modelConfig("gemini-helium", "low"), "key")
     await expect(model.structured("s", "p", schema, { signal: caller.signal })).rejects.toThrow(
       "gone"
     )

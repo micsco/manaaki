@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import type { DraftRequestRecipe } from "../../src/server/recipeVersionAi"
 import { goodAirFryerDraft, ovenSource } from "../../src/test/fixtures/recipeVersionDrafts"
-import { decisionJudge, judgeContent, judgePrompt } from "./judge"
+import { decisionJudge, geminiJudge, judgeContent, judgePrompt } from "./judge"
 
 const recipe: DraftRequestRecipe = {
   name: ovenSource.name,
@@ -32,6 +32,56 @@ describe("judgeContent", () => {
   it("keeps the same text as the plain prompt the Gemini judge gets", () => {
     const [shared, draft] = judgeContent(recipe, "airFryer", goodAirFryerDraft)
     expect(`${shared.text}\n${draft.text}`).toBe(judgePrompt(recipe, "airFryer", goodAirFryerDraft))
+  })
+})
+
+describe("geminiJudge", () => {
+  it("calls the Interactions API with JSON Schema response_format and maps usage", async () => {
+    const create = vi.fn().mockResolvedValue({
+      output_text: JSON.stringify({
+        scores: {
+          appliance: 4,
+          temperatures: 5,
+          timings: 4,
+          foodSafety: 5,
+          completeness: 4,
+          clarity: 5,
+        },
+        overall: 4,
+        issues: [{ category: "timing", text: "Slightly optimistic preheat." }],
+      }),
+      usage: {
+        total_input_tokens: 1200,
+        total_cached_tokens: 0,
+        total_output_tokens: 240,
+        total_thought_tokens: 800,
+      },
+    })
+    const judge = geminiJudge({ interactions: { create } } as never, "gemini-4-neon")
+    const graded = await judge.grade(recipe, "airFryer", goodAirFryerDraft)
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: "gemini-4-neon",
+        store: false,
+        response_format: expect.objectContaining({
+          type: "text",
+          mime_type: "application/json",
+        }),
+        generation_config: { thinking_level: "high" },
+      })
+    )
+    expect(graded.model).toBe("gemini-4-neon")
+    expect(graded.verdict.overall).toBe(4)
+    expect(graded.verdict.issues).toEqual([
+      { category: "timing", text: "Slightly optimistic preheat." },
+    ])
+    expect(graded.usage).toMatchObject({
+      inputTokens: 1200,
+      cachedInputTokens: 0,
+      outputTokens: 240,
+      thinkingTokens: 800,
+    })
+    expect(graded.usage?.modelMs).toBeGreaterThanOrEqual(0)
   })
 })
 

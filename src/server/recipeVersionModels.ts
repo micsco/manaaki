@@ -1,10 +1,7 @@
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
+import { GoogleGenAI } from "@google/genai"
 import { chat } from "@tanstack/ai"
 import { createAnthropicChat } from "@tanstack/ai-anthropic"
-import { createGeminiChat } from "@tanstack/ai-gemini"
-import type { z } from "zod"
-
-import { toGeminiSchema } from "./geminiSchema"
+import { z } from "zod"
 
 export type ModelConfig = {
   provider: "gemini" | "claude"
@@ -75,48 +72,167 @@ export function addUsage(total: CallUsage, part: CallUsage): CallUsage {
   }
 }
 
-type Usage = {
+type ClaudeUsage = {
   promptTokens?: number
   promptTokensDetails?: { cachedTokens?: number; cacheWriteTokens?: number }
   completionTokens?: number
-  completionTokensDetails?: { reasoningTokens?: number }
 }
 
-type Chunk = {
+type ClaudeChunk = {
   type: string
   name?: string
   delta?: string
   message?: string
   value?: { object?: unknown }
-  usage?: Usage
+  usage?: ClaudeUsage
 }
 
 const BUSY = /\b(429|529)\b|RESOURCE_EXHAUSTED|overloaded|rate.?limit/i
 
-export function createDraftingModel(config: ModelConfig, apiKey: string): DraftingModel {
-  const adapter =
-    config.provider === "gemini"
-      ? createGeminiChat(config.model as never, apiKey)
-      : createAnthropicChat(config.model as never, apiKey)
-  const cachedSystem = (system: string) =>
-    config.provider === "claude"
-      ? [{ content: system, metadata: { cache_control: { type: "ephemeral" } } }]
-      : [system]
-  const modelOptions =
-    config.provider === "gemini"
-      ? {
-          maxOutputTokens: 32768,
-          // @tanstack/ai-gemini 1.0.0 omits reasoning metadata for models newer than 3.8, so pass thinkingConfig explicitly.
-          ...(config.setting
-            ? {
-                thinkingConfig: {
-                  includeThoughts: true,
-                  thinkingLevel: config.setting.toUpperCase(),
-                },
-              }
-            : {}),
+function toModelError(error: unknown, signal?: AbortSignal): never {
+  if (signal?.aborted) throw signal.reason ?? error
+  if (error instanceof ModelBusyError || error instanceof ModelCallError) throw error
+  const message = error instanceof Error ? error.message : String(error)
+  if (BUSY.test(message)) throw new ModelBusyError(message)
+  throw new ModelCallError("The AI service returned an error.", message.slice(0, 300))
+}
+
+function parseValidated<T>(result: unknown, schema: z.ZodType<T>): T {
+  const parsed = schema.safeParse(result)
+  if (!parsed.success) {
+    throw new ModelCallError(
+      "The AI returned an incomplete draft.",
+      parsed.error.issues[0]?.message
+    )
+  }
+  return parsed.data
+}
+
+// Gemini's grammar compiler rejects large maxItems on object arrays; Zod still enforces array caps.
+function stripMaxItems(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stripMaxItems)
+  if (!value || typeof value !== "object") return value
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => key !== "maxItems")
+      .map(([key, entry]) => [key, stripMaxItems(entry)])
+  )
+}
+
+function createGeminiDraftingModel(config: ModelConfig, apiKey: string): DraftingModel {
+  const ai = new GoogleGenAI({ apiKey })
+  return {
+    config,
+    async structured(system, prompt, schema, hooks = {}) {
+      const startedAt = performance.now()
+      const elapsed = () => Math.round(performance.now() - startedAt)
+      const abortController = new AbortController()
+      const abort = () => abortController.abort(hooks.signal?.reason)
+      if (hooks.signal?.aborted) abort()
+      hooks.signal?.addEventListener("abort", abort, { once: true })
+      let rawText = ""
+      let usage:
+        | {
+            total_input_tokens?: number
+            total_cached_tokens?: number
+            total_output_tokens?: number
+            total_thought_tokens?: number
+          }
+        | undefined
+      let firstChunkMs: number | null = null
+      let firstTokenMs: number | null = null
+      try {
+        const stream = await ai.interactions.create(
+          {
+            model: config.model,
+            system_instruction: system,
+            input: prompt,
+            store: false,
+            stream: true,
+            response_format: {
+              type: "text",
+              mime_type: "application/json",
+              schema: stripMaxItems(z.toJSONSchema(schema)) as Record<string, unknown>,
+            },
+            generation_config: {
+              max_output_tokens: 32768,
+              ...(config.setting
+                ? { thinking_level: config.setting as never, thinking_summaries: "auto" }
+                : {}),
+            },
+          },
+          { signal: abortController.signal }
+        )
+        for await (const event of stream) {
+          if (event.event_type === "step.delta") {
+            firstChunkMs ??= elapsed()
+            if (
+              event.delta.type === "thought_summary" &&
+              event.delta.content?.type === "text" &&
+              event.delta.content.text
+            ) {
+              hooks.onReasoning?.(event.delta.content.text)
+            }
+            if (event.delta.type === "text" && event.delta.text) {
+              firstTokenMs ??= elapsed()
+              rawText += event.delta.text
+              hooks.onText?.(event.delta.text)
+            }
+          }
+          if (event.event_type === "error") {
+            const message = [event.error?.code, event.error?.message].filter(Boolean).join(" ")
+            if (BUSY.test(message)) throw new ModelBusyError(message)
+            throw new ModelCallError("The AI service returned an error.", message.slice(0, 300))
+          }
+          if (event.event_type === "interaction.completed") {
+            usage = event.interaction.usage
+            if (
+              event.interaction.status === "failed" ||
+              event.interaction.status === "budget_exceeded" ||
+              (event.interaction.status === "cancelled" && !hooks.signal?.aborted)
+            ) {
+              throw new ModelCallError(
+                "The AI service returned an error.",
+                event.interaction.status
+              )
+            }
+          }
         }
-      : { max_tokens: 32000 }
+      } catch (error) {
+        toModelError(error, hooks.signal)
+      } finally {
+        hooks.signal?.removeEventListener("abort", abort)
+      }
+      if (hooks.signal?.aborted)
+        throw hooks.signal.reason ?? new DOMException("Aborted", "AbortError")
+      if (!rawText.trim()) throw new ModelCallError("The AI stopped before finishing the draft.")
+      let result: unknown
+      try {
+        result = JSON.parse(rawText)
+      } catch {
+        throw new ModelCallError("The AI stopped before finishing the draft.")
+      }
+      return {
+        data: parseValidated(result, schema),
+        usage: {
+          calls: 1,
+          inputTokens: usage?.total_input_tokens ?? 0,
+          cachedInputTokens: usage?.total_cached_tokens ?? 0,
+          cacheWriteTokens: 0,
+          outputTokens: usage?.total_output_tokens ?? 0,
+          thinkingTokens: usage?.total_thought_tokens ?? 0,
+          ms: elapsed(),
+          firstChunkMs,
+          firstTokenMs,
+        },
+      }
+    },
+  }
+}
+
+export function createDraftingModel(config: ModelConfig, apiKey: string): DraftingModel {
+  if (config.provider === "gemini") return createGeminiDraftingModel(config, apiKey)
+  const adapter = createAnthropicChat(config.model as never, apiKey)
   return {
     config,
     async structured(system, prompt, schema, hooks = {}) {
@@ -127,22 +243,21 @@ export function createDraftingModel(config: ModelConfig, apiKey: string): Drafti
       if (hooks.signal?.aborted) abort()
       hooks.signal?.addEventListener("abort", abort, { once: true })
       let result: unknown
-      let usage: Usage | undefined
+      let usage: ClaudeUsage | undefined
       let firstChunkMs: number | null = null
       let firstTokenMs: number | null = null
       try {
         const stream = chat({
           adapter,
-          systemPrompts: cachedSystem(system),
+          systemPrompts: [{ content: system, metadata: { cache_control: { type: "ephemeral" } } }],
           messages: [{ role: "user", content: prompt }],
           threadId: crypto.randomUUID(),
-          outputSchema:
-            config.provider === "gemini" ? toGeminiSchema(zodOutputFormat(schema).schema) : schema,
+          outputSchema: schema,
           stream: true,
-          modelOptions,
+          modelOptions: { max_tokens: 32000 },
           abortController,
           ...(config.setting ? { reasoning: { level: config.setting, summary: true } } : {}),
-        } as never) as AsyncIterable<Chunk>
+        } as never) as AsyncIterable<ClaudeChunk>
         for await (const chunk of stream) {
           if (chunk.type === "RUN_STARTED") continue
           firstChunkMs ??= elapsed()
@@ -169,25 +284,15 @@ export function createDraftingModel(config: ModelConfig, apiKey: string): Drafti
         throw hooks.signal.reason ?? new DOMException("Aborted", "AbortError")
       if (result === undefined)
         throw new ModelCallError("The AI stopped before finishing the draft.")
-      const parsed = schema.safeParse(result)
-      if (!parsed.success) {
-        throw new ModelCallError(
-          "The AI returned an incomplete draft.",
-          parsed.error.issues[0]?.message
-        )
-      }
       return {
-        data: parsed.data,
+        data: parseValidated(result, schema),
         usage: {
           calls: 1,
           inputTokens: usage?.promptTokens ?? 0,
           cachedInputTokens: usage?.promptTokensDetails?.cachedTokens ?? 0,
           cacheWriteTokens: usage?.promptTokensDetails?.cacheWriteTokens ?? 0,
           outputTokens: usage?.completionTokens ?? 0,
-          thinkingTokens:
-            config.provider === "gemini"
-              ? (usage?.completionTokensDetails?.reasoningTokens ?? 0)
-              : null,
+          thinkingTokens: null,
           ms: elapsed(),
           firstChunkMs,
           firstTokenMs,

@@ -98,9 +98,11 @@ Server settings (runtime environment only, never `VITE_` variables):
 
 ### How a draft is made
 
-Models are called through `@tanstack/ai` (with its Gemini and Anthropic adapters)
-behind a small `DraftingModel` interface in `src/server/recipeVersionModels.ts`, so
-the provider can change without touching the pipeline.
+Gemini models are called directly through the `@google/genai` Interactions API
+(`response_format` with full JSON Schema and field descriptions), and Claude models
+through `@tanstack/ai` (`@tanstack/ai-anthropic`), both behind a small `DraftingModel`
+interface in `src/server/recipeVersionModels.ts`, so the provider can change without
+touching the pipeline.
 
 1. **Preflight (optional, cached).** Opening the page sends a non-blocking `POST /api/manaaki/recipe-versions/preflight` request to `gemini-decision-2` (when `GEMINI_API_KEY` and `GEMINI_DECISION_MODEL` are set). In a single zero-output-token pass it estimates the recipe's real cooking method (`oven`, `airFryer`, `slowCooker`, `hob`, or `noCook`) and rates how well it converts to each appliance (`good`, `moderate`, or `poor`). Results are cached in memory for 10 minutes per recipe version (`recipeId` + `dateUpdated`) so drafting reuses them without a second call.
 2. **Draft.** If the recipe has no explicit Mealie tool tag, `gemini-decision-2` classifies the source method so hob and no-cook recipes aren't mislabelled as oven recipes in the prompt. When `GEMINI_THINKING_LEVEL` is unset, `gemini-helium` picks its thinking level from the target fit (`good` → `minimal`, `moderate` → `low`, `poor` → `medium`). One call then writes the version with tagged steps: each step's text plus its zone, function, setting, minutes and whether it runs alongside the previous step.
