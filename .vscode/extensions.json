@@ -7,7 +7,6 @@
     "christian-kohler.path-intellisense",
     "ms-vscode.vscode-json",
     "yoavbls.pretty-ts-errors",
-    "streetsidesoftware.code-spell-checker",
-    "gruntfuggly.todo-tree"
+    "streetsidesoftware.code-spell-checker"
   ]
 }
