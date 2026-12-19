@@ -540,7 +540,7 @@ describe("recipeVersionDraftHandler", () => {
     expect(response.status).toBe(413)
   })
 
-  it.each([
+  it.each<[Error, number, RegExp]>([
     [new AiNotConfiguredError(), 503, /isn't set up/],
     [new AiDraftError("The AI returned an empty draft."), 502, /empty draft/],
     [new ModelBusyError("429 RESOURCE_EXHAUSTED"), 429, /busy/],

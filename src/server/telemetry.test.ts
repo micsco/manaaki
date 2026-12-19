@@ -38,6 +38,8 @@ describe("without a PostHog token", () => {
   it("stays off in tests and still runs the traced work", async () => {
     expect(serverPostHog()).toBeNull()
     const result = await traced("work", {}, async span => {
+      expect(span.traceId).toBe("")
+      expect(span.spanId).toBe("")
       span.setAttribute("ignored", true).setStatus("ok")
       return "done"
     })
