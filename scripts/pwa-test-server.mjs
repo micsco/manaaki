@@ -139,7 +139,7 @@ createServer(async (request, response) => {
     return
   }
   const path = resolve(root, `.${url.pathname}`)
-  if (!path.startsWith(root + sep)) {
+  if (path !== root && !path.startsWith(root + sep)) {
     response.writeHead(400).end()
     return
   }

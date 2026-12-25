@@ -83,6 +83,21 @@ describe("MealPlanDialog", () => {
     })
     expect(updateOneApiHouseholdsMealplansItemIdPut).not.toHaveBeenCalled()
   })
+  it("starts with the meal a dish is being added to", async () => {
+    const user = userEvent.setup()
+    render(<MealPlanDialog date="2026-09-06" mealType="lunch" onClose={vi.fn()} />)
+    expect(await screen.findByRole("button", { name: "Lunch" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    await user.click(await screen.findByRole("radio", { name: "Salad" }))
+    await user.click(screen.getByRole("button", { name: "Add meal" }))
+    await waitFor(() =>
+      expect(createOneApiHouseholdsMealplansPost).toHaveBeenCalledWith({
+        body: expect.objectContaining({ entryType: "lunch", recipeId: "salad" }),
+      })
+    )
+  })
   it("moves the original entry and retains its recipe, ownership and note", async () => {
     const user = userEvent.setup()
     render(<MealPlanDialog date={entry.date} entry={entry} onClose={vi.fn()} />)

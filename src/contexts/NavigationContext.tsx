@@ -17,7 +17,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
     const href = pathname + location.searchStr
     if (pathname === "/plan") setPlan(href)
     if (pathname === "/recipes") setRecipes(href)
-    if (["/plan", "/recipes", "/shopping"].includes(pathname)) setOrigin(href)
+    if (["/today", "/plan", "/recipes", "/shopping"].includes(pathname)) setOrigin(href)
   }, [location.pathname, location.searchStr, setPlan, setRecipes, setOrigin])
 
   return (

@@ -61,7 +61,7 @@ it("provides the same labelled destinations and account on regular pages", () =>
       within(nav)
         .getAllByRole("link")
         .map(link => link.textContent)
-    ).toEqual(["Plan", "Recipes", "Shopping"])
+    ).toEqual(["Today", "Plan", "Recipes", "Shopping"])
     expect(within(nav).getByRole("link", { name: "Plan" })).toHaveAttribute("aria-current", "page")
   }
   expect(screen.getByRole("button", { name: "Refresh data" })).toBeInTheDocument()
@@ -163,6 +163,23 @@ it("returns from a recipe to the same plan date and restores navigation after re
     "href",
     "/plan?date=2026-10-12"
   )
+})
+
+it("opens Today from the logo and returns to it from a recipe", () => {
+  Object.assign(route, { pathname: "/today", searchStr: "", href: "/today" })
+  const view = render(
+    <NavigationHarness>
+      <p>Today</p>
+    </NavigationHarness>
+  )
+  expect(screen.getByRole("link", { name: "Manaaki home" })).toHaveAttribute("href", "/today")
+  Object.assign(route, { pathname: "/recipes/abc/soup", searchStr: "", href: "/recipes/abc/soup" })
+  view.rerender(
+    <NavigationHarness>
+      <RecipeBackLink />
+    </NavigationHarness>
+  )
+  expect(screen.getByRole("link", { name: "Back to today" })).toHaveAttribute("href", "/today")
 })
 
 it("does not reveal a remembered private origin when signed out", () => {

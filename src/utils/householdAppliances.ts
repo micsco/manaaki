@@ -8,6 +8,7 @@ export type HouseholdAppliance = {
   url: string
   details: string[]
   guidance: string[]
+  sharing?: string
   functions: ApplianceFunction[]
 }
 
@@ -52,6 +53,7 @@ export const HOUSEHOLD_APPLIANCES: Partial<Record<CookingMethod, HouseholdApplia
       "Coat wet or battered food in flour, egg, then breadcrumbs pressed on firmly, and pin down light food such as a top slice of bread with cocktail sticks, so the fan doesn't blow it about",
       "Check meat and fish with a thermometer and remove food as soon as it's done",
     ],
+    sharing: "Give each dish its own drawer and use Sync so they finish together.",
     functions: [
       { name: "Air Fry", maxMinutes: 60 },
       { name: "Max Crisp", maxMinutes: 30, fixedTemperature: 240 },

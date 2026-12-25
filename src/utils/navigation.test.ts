@@ -8,6 +8,7 @@ describe("navigationDestination", () => {
       to: "/plan",
       search: { date: "2026-10-12" },
     })
+    expect(navigationDestination("/today")).toEqual({ to: "/today", search: {} })
     expect(navigationDestination("/recipes?q=soup&protein=chicken,beef")).toEqual({
       to: "/recipes",
       search: { q: "soup", protein: "chicken,beef" },

@@ -18,6 +18,7 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as ShareRouteImport } from './routes/share'
 import { Route as ShoppingRouteImport } from './routes/shopping'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TodayRouteImport } from './routes/today'
 import { Route as ApiSplatRouteImport } from './routes/api.$'
 import { Route as RecipesIndexRouteImport } from './routes/recipes.index'
 import { Route as RecipesSlugRouteImport } from './routes/recipes.$slug'
@@ -73,6 +74,11 @@ const ShoppingRoute = ShoppingRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TodayRoute = TodayRouteImport.update({
+  id: '/today',
+  path: '/today',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
@@ -143,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/share': typeof ShareRoute
   '/shopping': typeof ShoppingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/today': typeof TodayRoute
   '/api/$': typeof ApiSplatRoute
   '/recipes/$slug': typeof RecipesSlugRoute
   '/recipes/': typeof RecipesIndexRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/share': typeof ShareRoute
   '/shopping': typeof ShoppingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/today': typeof TodayRoute
   '/api/$': typeof ApiSplatRoute
   '/recipes/$slug': typeof RecipesSlugRoute
   '/recipes': typeof RecipesIndexRoute
@@ -187,6 +195,7 @@ export interface FileRoutesById {
   '/share': typeof ShareRoute
   '/shopping': typeof ShoppingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/today': typeof TodayRoute
   '/api/$': typeof ApiSplatRoute
   '/recipes/$slug': typeof RecipesSlugRoute
   '/recipes/': typeof RecipesIndexRoute
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | '/share'
     | '/shopping'
     | '/sitemap.xml'
+    | '/today'
     | '/api/$'
     | '/recipes/$slug'
     | '/recipes/'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/share'
     | '/shopping'
     | '/sitemap.xml'
+    | '/today'
     | '/api/$'
     | '/recipes/$slug'
     | '/recipes'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/share'
     | '/shopping'
     | '/sitemap.xml'
+    | '/today'
     | '/api/$'
     | '/recipes/$slug'
     | '/recipes/'
@@ -277,6 +289,7 @@ export interface RootRouteChildren {
   ShareRoute: typeof ShareRoute
   ShoppingRoute: typeof ShoppingRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TodayRoute: typeof TodayRoute
   ApiSplatRoute: typeof ApiSplatRoute
   ApiAuthCompleteRoute: typeof ApiAuthCompleteRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
@@ -349,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/today': {
+      id: '/today'
+      path: '/today'
+      fullPath: '/today'
+      preLoaderRoute: typeof TodayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/$': {
@@ -458,6 +478,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShareRoute: ShareRoute,
   ShoppingRoute: ShoppingRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TodayRoute: TodayRoute,
   ApiSplatRoute: ApiSplatRoute,
   ApiAuthCompleteRoute: ApiAuthCompleteRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,

@@ -40,6 +40,7 @@ it("has stable installation identity and shortcuts into the main mobile tasks", 
   expect(manifest.id).toBe("/")
   expect(manifest.scope).toBe("/")
   expect(manifest.shortcuts.map((shortcut: { url: string }) => shortcut.url)).toEqual([
+    "/today",
     "/plan",
     "/shopping",
     "/recipes",

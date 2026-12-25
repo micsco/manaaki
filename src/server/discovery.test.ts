@@ -71,6 +71,7 @@ describe("robots.txt and sitemap.xml formatting", () => {
     const robots = formatRobotsTxt("https://manaaki.micsco.nz")
     expect(robots).toContain("Allow: /recipes")
     expect(robots).toContain("Allow: /llms.txt")
+    expect(robots).toContain("Disallow: /today")
     expect(robots).toContain("Disallow: /plan")
     expect(robots).toContain("Disallow: /shopping")
     expect(robots).toContain("Disallow: /api/")

@@ -298,3 +298,16 @@ it("opens the meal being edited before its day has reloaded", async () => {
   await user.click(await screen.findByRole("button", { name: "Adjust plan for Soup" }))
   expect(await screen.findByText("Editing Soup")).toBeInTheDocument()
 })
+
+it("adds another dish to a day that already has a meal", async () => {
+  const date = todayIsoDateString()
+  vi.mocked(getAllApiHouseholdsMealplansGet).mockResolvedValue({
+    data: { items: [{ id: 4, date, entryType: "dinner", title: "Roast lamb" }] },
+  } as never)
+  const user = userEvent.setup()
+  renderWeek()
+  await screen.findByRole("heading", { name: "Roast lamb" })
+  await user.click(screen.getByRole("button", { name: /^Add another dish for / }))
+  expect(await screen.findByRole("dialog", { name: "Plan meal" })).toHaveTextContent(date)
+  expect(screen.queryByText("Editing Roast lamb")).not.toBeInTheDocument()
+})

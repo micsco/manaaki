@@ -8,6 +8,7 @@ describe("routeTemplate", () => {
   it.each([
     ["/", "/"],
     ["/plan", "/plan"],
+    ["/today", "/today"],
     ["/robots.txt", "/robots.txt"],
     ["/sitemap.xml", "/sitemap.xml"],
     ["/llms.txt", "/llms.txt"],

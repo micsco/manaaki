@@ -5,16 +5,18 @@ import { useNavigationDestinations } from "../contexts/NavigationContext"
 import { useCurrentUser } from "../hooks/useCurrentUser"
 import { Icon } from "./Icon"
 
+const BACK_LABELS = {
+  "/today": "Back to today",
+  "/plan": "Back to plan",
+  "/shopping": "Back to shopping",
+  "/recipes": "All recipes",
+}
+
 export function RecipeBackLink() {
   const current = useCurrentUser()
   const { recipes, origin } = useNavigationDestinations()
   const destination = current && !current.isAnonymous ? origin : recipes
-  const label =
-    destination.to === "/plan"
-      ? "Back to plan"
-      : destination.to === "/shopping"
-        ? "Back to shopping"
-        : "All recipes"
+  const label = BACK_LABELS[destination.to]
   return (
     <Link
       {...destination}

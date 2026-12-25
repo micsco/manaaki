@@ -1,21 +1,20 @@
-import { mdiCartPlus, mdiChefHat, mdiChevronRight, mdiCalendarArrowRight } from "@mdi/js"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { mdiCartPlus, mdiChevronRight } from "@mdi/js"
+import { useQuery } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import { createParser, useQueryState } from "nuqs"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 import type { ReadPlanEntry } from "../api/generated/types.gen"
 import { mealPlanQueryOptions, todayIsoDateString, toIsoDateString } from "../hooks/useMealPlan"
 import { usePersistentDraft } from "../hooks/usePersistentDraft"
 import { mealTypes } from "../utils/mealTypes"
 import { parsePlanDate } from "../utils/navigation"
-import { encodeRecipeId, recipeImageUrl, recipeUrl } from "../utils/recipe"
 import { useWeather } from "../weather/useWeather"
 import { Icon } from "./Icon"
-import { LazyBuildShoppingListDialog, LazyMealPlanDialog } from "./LazyDialogs"
-import { entryTitle } from "./MealPlanEntryCard"
+import { LazyBuildShoppingListDialog } from "./LazyDialogs"
 import { MealPlanDayWeather, MealPlanWeatherStatus } from "./MealPlanWeather"
-import { RecipeCardTimeBadge, RecipeCardToolBadges } from "./RecipeCardMeta"
+import { MealStory } from "./MealStory"
+import { PlannedMealDialog, type PlannedMealTarget } from "./PlannedMealDialog"
 
 const planDateParser = createParser({ parse: parsePlanDate, serialize: value => value })
 
@@ -23,30 +22,6 @@ const dateLabel = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", options)
 const controlClass =
   "inline-flex min-h-11 items-center justify-center rounded-full bg-gray-800 px-4 py-2 text-sm font-medium text-gray-300 transition-colors hover:bg-gray-700"
-
-type PlannedMealTarget = { date: string; entryId?: number }
-
-function PlannedMealDialog({
-  date,
-  entryId,
-  onClose,
-}: PlannedMealTarget & { onClose: () => void }) {
-  const queryClient = useQueryClient()
-  const day = useQuery({ ...mealPlanQueryOptions(date, date), enabled: entryId !== undefined })
-  const entry = day.data
-    ? day.data.find(item => item.id === entryId)
-    : queryClient
-        .getQueriesData<ReadPlanEntry[]>({ queryKey: ["mealplan"] })
-        .flatMap(([, entries]) => entries ?? [])
-        .find(item => item.id === entryId)
-  const missing = entryId !== undefined && !day.isPending && !entry
-  useEffect(() => {
-    if (missing) onClose()
-  }, [missing, onClose])
-  if (entryId === undefined) return <LazyMealPlanDialog date={date} onClose={onClose} />
-  if (!entry) return null
-  return <LazyMealPlanDialog date={date} entry={entry} onClose={onClose} />
-}
 
 export function WeeklyMealPlan() {
   const navigate = useNavigate()
@@ -215,8 +190,8 @@ export function WeeklyMealPlan() {
                   />
                 </div>
                 <div className="min-w-0 lg:col-start-1">
-                  {entries.length ? (
-                    <div className="grid gap-4">
+                  {entries.length > 0 && (
+                    <div className="mb-2 grid gap-4">
                       {entries.map(entry => (
                         <MealStory
                           key={entry.id}
@@ -225,16 +200,15 @@ export function WeeklyMealPlan() {
                         />
                       ))}
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setEditing({ date })}
-                      className="min-h-11 text-sm text-orange-400 hover:text-orange-300"
-                      aria-label={`Add meal for ${dateLabel(date, { weekday: "long", day: "numeric", month: "long" })}`}
-                    >
-                      + Add meal
-                    </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setEditing({ date })}
+                    className="min-h-11 text-sm text-orange-400 hover:text-orange-300"
+                    aria-label={`${entries.length > 0 ? "Add another dish" : "Add meal"} for ${dateLabel(date, { weekday: "long", day: "numeric", month: "long" })}`}
+                  >
+                    {entries.length > 0 ? "+ Add another dish" : "+ Add meal"}
+                  </button>
                 </div>
               </section>
             )
@@ -242,9 +216,7 @@ export function WeeklyMealPlan() {
         )}
         <MealPlanWeatherStatus weather={weather} />
       </div>
-      {editing && (
-        <PlannedMealDialog date={editing.date} entryId={editing.entryId} onClose={closeEditing} />
-      )}
+      {editing && <PlannedMealDialog {...editing} onClose={closeEditing} />}
       {shopping && (
         <LazyBuildShoppingListDialog
           open
@@ -259,79 +231,6 @@ export function WeeklyMealPlan() {
         />
       )}
     </main>
-  )
-}
-
-function MealStory({ entry, onEdit }: { entry: ReadPlanEntry; onEdit: () => void }) {
-  const title = entryTitle(entry)
-  const src = recipeImageUrl(entry.recipe?.id, "min-original", entry.recipe?.image)
-  const content = (
-    <>
-      {src && (
-        <img
-          src={src}
-          alt=""
-          loading="lazy"
-          width={144}
-          height={108}
-          className="row-span-2 aspect-4/3 w-full rounded-lg object-cover transition-opacity group-hover:opacity-90"
-        />
-      )}
-      <div className="min-w-0 self-start">
-        <p className="mb-1 text-xs font-semibold tracking-widest text-gray-400 uppercase">
-          {entry.entryType ?? "dinner"}
-        </p>
-        <h3 className="font-serif text-xl leading-snug font-bold text-gray-100 group-hover:text-orange-200 group-focus-visible:underline group-focus-visible:decoration-orange-400 group-focus-visible:underline-offset-4">
-          {title}
-        </h3>
-        {entry.text && entry.text !== title && (
-          <p className="mt-1 text-sm leading-relaxed text-gray-400">{entry.text}</p>
-        )}
-      </div>
-    </>
-  )
-  const classes = `grid content-start items-start gap-x-4 ${src ? "grid-cols-[96px_minmax(0,1fr)_44px] sm:grid-cols-[128px_minmax(0,1fr)_44px]" : "grid-cols-[minmax(0,1fr)_44px]"}`
-  return (
-    <article className={`group/meal ${classes}`}>
-      {entry.recipe?.id && entry.recipe.slug ? (
-        <Link to={recipeUrl(entry.recipe.id, entry.recipe.slug)} className="group contents">
-          {content}
-        </Link>
-      ) : (
-        <div className="group contents">{content}</div>
-      )}
-      <div
-        className={`mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 ${src ? "col-start-2" : ""}`}
-      >
-        {entry.recipe && (
-          <>
-            <RecipeCardTimeBadge recipe={entry.recipe} />
-            <RecipeCardToolBadges recipe={entry.recipe} />
-            {entry.recipe.id && entry.recipe.slug && (
-              <Link
-                to="/recipes/$id/$slug"
-                params={{ id: encodeRecipeId(entry.recipe.id), slug: entry.recipe.slug }}
-                search={{ cook: true }}
-                aria-label={`Cook ${title}`}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-orange-400 hover:bg-gray-800 hover:text-orange-300 focus-visible:outline-2 focus-visible:outline-orange-400"
-              >
-                <Icon path={mdiChefHat} size={0.7} aria-hidden />
-                Cook
-              </Link>
-            )}
-          </>
-        )}
-      </div>
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-label={`Adjust plan for ${title}`}
-        title="Adjust plan: change date, meal type or note"
-        className={`row-span-2 row-start-1 inline-flex size-11 items-center justify-center rounded-full text-gray-400 transition-[color,background-color,opacity] hover:bg-gray-800 hover:text-white focus-visible:bg-gray-800 focus-visible:outline-2 focus-visible:outline-orange-400 motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/meal:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover/meal:opacity-100 ${src ? "col-start-3" : "col-start-2"}`}
-      >
-        <Icon path={mdiCalendarArrowRight} size={0.75} aria-hidden={true} />
-      </button>
-    </article>
   )
 }
 

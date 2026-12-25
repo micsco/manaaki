@@ -1,14 +1,15 @@
+const DESTINATIONS = ["/today", "/plan", "/shopping", "/recipes"] as const
+
 export function navigationDestination(href: string): {
-  to: "/plan" | "/shopping" | "/recipes"
+  to: (typeof DESTINATIONS)[number]
   search: Record<string, string>
 } {
   const fallback = { to: "/recipes" as const, search: {} }
   try {
     const url = new URL(href, "https://manaaki.invalid")
     if (url.origin !== "https://manaaki.invalid") return fallback
-    if (url.pathname !== "/plan" && url.pathname !== "/shopping" && url.pathname !== "/recipes")
-      return fallback
-    return { to: url.pathname, search: Object.fromEntries(url.searchParams) }
+    const to = DESTINATIONS.find(destination => destination === url.pathname)
+    return to ? { to, search: Object.fromEntries(url.searchParams) } : fallback
   } catch {
     return fallback
   }

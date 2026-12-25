@@ -9,3 +9,7 @@ export const mealTypes: PlanEntryType[] = [
   "drink",
   "dessert",
 ]
+
+export function mealTypeName(type: PlanEntryType): string {
+  return type.charAt(0).toUpperCase() + type.slice(1)
+}

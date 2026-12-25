@@ -1,4 +1,9 @@
-import { mdiBookOpenPageVariantOutline, mdiCalendarMonthOutline, mdiCartOutline } from "@mdi/js"
+import {
+  mdiBookOpenPageVariantOutline,
+  mdiCalendarMonthOutline,
+  mdiCartOutline,
+  mdiSilverwareForkKnife,
+} from "@mdi/js"
 import { Link } from "@tanstack/react-router"
 
 import { useNavigationDestinations } from "../contexts/NavigationContext"
@@ -7,6 +12,7 @@ import { Icon } from "./Icon"
 export function AppNavigation({ mobile = false }: { mobile?: boolean }) {
   const { plan, recipes } = useNavigationDestinations()
   const destinations = [
+    { to: "/today" as const, label: "Today", icon: mdiSilverwareForkKnife },
     { ...plan, label: "Plan", icon: mdiCalendarMonthOutline },
     { ...recipes, label: "Recipes", icon: mdiBookOpenPageVariantOutline },
     { to: "/shopping" as const, label: "Shopping", icon: mdiCartOutline },

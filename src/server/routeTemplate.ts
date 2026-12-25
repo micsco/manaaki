@@ -13,6 +13,7 @@ const PAGE_ROOTS = new Set([
   "share",
   "shopping",
   "sitemap.xml",
+  "today",
   "_serverFn",
 ])
 const MEALIE_RECIPE_COLLECTIONS = new Set([

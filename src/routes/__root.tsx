@@ -79,6 +79,7 @@ function RootComponent() {
     }
     const refreshRecipe = () => {
       void router.invalidate()
+      void queryClient.invalidateQueries({ queryKey: ["recipe"] })
     }
     window.addEventListener("shopping-synced", refreshShopping)
     window.addEventListener("recipe-updated", refreshRecipe)

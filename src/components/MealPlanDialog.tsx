@@ -61,11 +61,13 @@ export function MealPlanDialog({
   date: initialDate,
   recipe,
   entry,
+  mealType,
   onClose,
 }: {
   date: string
   recipe?: { id: string; name?: string | null }
   entry?: ReadPlanEntry
+  mealType?: PlanEntryType
   onClose: () => void
 }) {
   const qc = useQueryClient()
@@ -91,7 +93,7 @@ export function MealPlanDialog({
       }
     })
   )
-  const initialType = entry?.entryType ?? "dinner"
+  const initialType = entry?.entryType ?? mealType ?? "dinner"
   const initialSelected = recipe?.id ?? entry?.recipeId ?? entry?.recipe?.id ?? ""
   const initialNoteOnly = Boolean(entry && !entry.recipeId && !entry.recipe)
   const initialTitle = entry?.title ?? ""
@@ -122,7 +124,7 @@ export function MealPlanDialog({
     mealPlanDraftKey(entry, recipe),
     initialForm,
     {
-      base: entry ? entryFingerprint(entry) : initialDate,
+      base: entry ? entryFingerprint(entry) : [initialDate, mealType].filter(Boolean).join(":"),
     }
   )
   const { date, type, selected, search, noteOnly, title, text, customDate, otherMeal } = form

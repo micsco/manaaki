@@ -37,6 +37,17 @@
   "categories": ["food", "lifestyle"],
   "shortcuts": [
     {
+      "name": "Today",
+      "url": "/today",
+      "icons": [
+        {
+          "src": "/manaaki-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Meal plan",
       "url": "/plan",
       "icons": [

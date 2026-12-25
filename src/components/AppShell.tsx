@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="border-b border-gray-800 bg-gray-950 text-gray-100">
         <div className="mx-auto flex max-w-7xl items-center gap-8 px-4 py-2">
           <Link
-            to={signedIn ? "/plan" : "/recipes"}
+            to={signedIn ? "/today" : "/recipes"}
             aria-label="Manaaki home"
             className="flex min-h-11 items-center gap-2 rounded-lg text-xl font-bold text-gray-400 transition-colors hover:text-gray-200 focus-visible:outline-2 focus-visible:outline-orange-400"
           >

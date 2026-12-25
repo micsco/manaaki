@@ -344,6 +344,7 @@ export function RecipeVersionPage({ recipe }: { recipe: RecipeOutput }) {
   }
 
   async function finish(saved: SavedRecipeRef) {
+    void queryClient.invalidateQueries({ queryKey: ["recipe"] })
     await queryClient.invalidateQueries({ queryKey: ["recipes"] })
     leaving.current = true
     clearDraft(draftKey)

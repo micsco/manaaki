@@ -130,6 +130,7 @@ export function formatRobotsTxt(origin: string): string {
     "Allow: /recipes",
     "Allow: /llms.txt",
     "Allow: /api/media/recipes/",
+    "Disallow: /today",
     "Disallow: /plan",
     "Disallow: /shopping",
     "Disallow: /login",
