@@ -49,3 +49,7 @@ it("rate-limits discovery endpoints and compresses markdown and xml in nginx", (
   expect(nginxConf).toMatch(/gzip_types[^\n]*text\/markdown/)
   expect(nginxConf).toMatch(/gzip_types[^\n]*application\/xml/)
 })
+
+it("keeps nginx /api/ read timeout above the BFF write timeout", () => {
+  expect(nginxConf).toMatch(/location \/api\/ \{[^}]*proxy_read_timeout 135s;/s)
+})

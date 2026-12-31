@@ -55,15 +55,21 @@ export function releaseAfterFailure(slot: MealieSlot, error: unknown): void {
   else slot.release()
 }
 
-export async function mealieFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const method = requestMethod(input, init)
+export type MealieFetchInit = RequestInit & { timeoutMs?: number }
+
+export async function mealieFetch(
+  input: RequestInfo | URL,
+  init?: MealieFetchInit
+): Promise<Response> {
+  const { timeoutMs, ...fetchInit } = init ?? {}
+  const method = requestMethod(input, fetchInit)
   const span = describeMealieCall(method, requestPath(input))
-  const callerSignal = init?.signal ?? (input instanceof Request ? input.signal : undefined)
+  const callerSignal = fetchInit.signal ?? (input instanceof Request ? input.signal : undefined)
   const slot = await acquireMealieSlot(callerSignal ?? undefined)
-  const deadline = AbortSignal.timeout(mealieTimeoutMs(method))
+  const deadline = AbortSignal.timeout(timeoutMs ?? mealieTimeoutMs(method))
   const signal = callerSignal ? AbortSignal.any([callerSignal, deadline]) : deadline
   try {
-    const response = await fetch(input, { ...init, signal })
+    const response = await fetch(input, { ...fetchInit, signal })
     slot.release()
     recordMealieStatus(span, response.status)
     return response

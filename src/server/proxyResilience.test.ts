@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net"
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
+import { installTestPostHog } from "../test/serverPostHog"
 import { mealieFetch } from "./mealieUpstream"
 import { handleApiProxy } from "./proxy"
 import { buildSessionSetCookie } from "./session"
@@ -156,6 +157,25 @@ describe("handleApiProxy when Mealie stops answering", () => {
     expect(res.status).toBe(504)
     expect(seen).toEqual(["/api/auth/refresh"])
   })
+
+  it("uses the read timeout for session refresh rather than the write timeout", async () => {
+    holdResponses = true
+    const exp = Math.floor(Date.now() / 1000) + 600
+    const token = `h.${Buffer.from(JSON.stringify({ exp, iat: exp - 7200 })).toString("base64url")}.s`
+    const started = Date.now()
+    const request = new Request("https://manaaki.example/api/households/mealplans", {
+      headers: {
+        "x-forwarded-proto": "https",
+        cookie: buildSessionSetCookie(token, true).split(";")[0],
+      },
+    })
+
+    const res = await handleApiProxy(request)
+
+    expect(res.status).toBe(504)
+    expect(Date.now() - started).toBeLessThan(250)
+    expect(seen).toEqual(["/api/auth/refresh"])
+  })
 })
 
 describe("handleApiProxy when Mealie cannot be reached", () => {
@@ -184,6 +204,88 @@ describe("handleApiProxy when the browser goes away", () => {
     expect((await pending).status).toBe(499)
     await until(() => closedEarly.includes("/api/recipes"))
   })
+
+  it("returns 499 for pre-aborted requests including images without calling Mealie", async () => {
+    const browser = new AbortController()
+    browser.abort()
+    const image = "/api/media/recipes/78789bca-e281-4dcd-a4a1-bb504aebe39f/images/original.webp"
+
+    const res = await handleApiProxy(anonymousGet(image, { signal: browser.signal }))
+
+    expect(res.status).toBe(499)
+    expect(seen).toEqual([])
+  })
+})
+
+describe("handleApiProxy when the request body stream fails", () => {
+  it("returns 400 without crashing, releases the slot, closes upstream, and skips upstream failure metrics", async () => {
+    process.env.MEALIE_CONCURRENCY_LIMIT = "1"
+    process.env.MEALIE_QUEUE_TIMEOUT_MS = "50"
+    const posthog = installTestPostHog()
+    try {
+      server.removeAllListeners("request")
+      server.on("request", (req, res) => {
+        seen.push(req.url ?? "")
+        req.on("error", () => {})
+        req.on("aborted", () => closedEarly.push(req.url ?? ""))
+        res.on("close", () => {
+          if (!res.writableEnded) closedEarly.push(req.url ?? "")
+        })
+        if (req.url === "/api/recipes") {
+          res.writeHead(200, { "content-type": "application/json" })
+          res.end("{}")
+        }
+      })
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("{"))
+          setTimeout(() => controller.error(new Error("upload interrupted")), 10)
+        },
+      })
+      const res = await handleApiProxy(
+        signedIn("/api/recipes/create/url", {
+          method: "POST",
+          body,
+          duplex: "half",
+        } as RequestInit)
+      )
+
+      expect(res.status).toBe(400)
+      expect(res.headers.get("cache-control")).toBe("no-store")
+      await until(() => closedEarly.includes("/api/recipes/create/url"))
+      expect((await handleApiProxy(anonymousGet("/api/recipes"))).status).toBe(200)
+      const failures = (await posthog.flushMetrics()).filter(
+        sample => sample.name === "mealie.upstream.failures"
+      )
+      expect(failures).toEqual([])
+    } finally {
+      await posthog.uninstall()
+    }
+  })
+
+  it("returns 499 when an errored upload body belongs to an aborted request", async () => {
+    holdResponses = true
+    const controller = new AbortController()
+    const body = new ReadableStream<Uint8Array>({
+      start(stream) {
+        stream.enqueue(new TextEncoder().encode("{"))
+        setTimeout(() => {
+          controller.abort()
+          stream.error(new Error("client closed"))
+        }, 10)
+      },
+    })
+    const res = await handleApiProxy(
+      signedIn("/api/recipes/create/url", {
+        method: "POST",
+        body,
+        signal: controller.signal,
+        duplex: "half",
+      } as RequestInit)
+    )
+
+    expect(res.status).toBe(499)
+  })
 })
 
 describe("handleApiProxy responses without a body", () => {
@@ -196,6 +298,28 @@ describe("handleApiProxy responses without a body", () => {
         signedIn("/api/households/mealplans/1", { method: "DELETE" })
       )
       expect(res.status).toBe(204)
+      await new Promise(resolve => setTimeout(resolve, 20))
+    }
+
+    expect(connections).toBe(1)
+  })
+
+  it("returns null body for 205 Reset Content and reuses the upstream connection", async () => {
+    server.removeAllListeners("request")
+    server.on("request", (req, res) => {
+      req.resume()
+      res.writeHead(205)
+      res.end()
+    })
+    let connections = 0
+    server.on("connection", () => connections++)
+
+    for (let request = 0; request < 2; request++) {
+      const res = await handleApiProxy(
+        signedIn("/api/households/mealplans/1", { method: "DELETE" })
+      )
+      expect(res.status).toBe(205)
+      expect(res.body).toBeNull()
       await new Promise(resolve => setTimeout(resolve, 20))
     }
 

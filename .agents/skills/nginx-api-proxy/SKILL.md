@@ -119,7 +119,7 @@ Route and method allowlisting is enforced in `src/server/allowlist.ts` (not in n
 
 - `auth_limit` (`15r/m`, `burst=15 nodelay`, `429`) protects `/api/auth/oauth` and `/api/auth/complete`.
 - `discovery_limit` (`30r/m`, `burst=20 nodelay`, `429`) protects `/sitemap.xml` and `/llms.txt`.
-- `/api/*` proxies to `$ssr_server` (`http://127.0.0.1:3000`) with `proxy_buffering off` so streaming/SSE responses pass through unmodified.
+- `/api/*` proxies to `$ssr_server` (`http://127.0.0.1:3000`) with `proxy_buffering off` so streaming/SSE responses pass through unmodified, and sets `proxy_read_timeout 135s` so the BFF's write timeout (`120s`) and queue wait (`10s`) complete before nginx times out.
 - `/api/manaaki/recipe-versions/draft` additionally raises `proxy_read_timeout` to `95s`.
 
 ### Static assets and security headers

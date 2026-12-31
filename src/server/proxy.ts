@@ -5,7 +5,7 @@ import { request as httpsRequest } from "node:https"
 import { Readable } from "node:stream"
 
 import { canonicalizeApiPath, isAnonymousAllowed, isAuthenticatedAllowed } from "./allowlist"
-import { mealieInternalUrl, readonlyToken } from "./env"
+import { mealieInternalUrl, mealieReadTimeoutMs, readonlyToken } from "./env"
 import type { MealieSlot } from "./mealieLimiter"
 import {
   acquireMealieSlot,
@@ -34,13 +34,25 @@ import { measureServerTiming } from "./timing"
 // Tokens minted before Mealie 3.25 carry no iat, so fall back to a final-hour window.
 const LEGACY_REFRESH_WINDOW_SECONDS = 60 * 60
 
+class RequestBodyError extends Error {
+  override name = "RequestBodyError"
+}
+
 const STRIP_REQUEST_HEADERS = new Set([
   "authorization",
   "cookie",
   "host",
   "connection",
   "content-length",
+  "expect",
   "forwarded",
+  "keep-alive",
+  "proxy-authorization",
+  "proxy-connection",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
   "via",
   "x-forwarded-for",
   "x-forwarded-host",
@@ -55,10 +67,13 @@ const STRIP_REQUEST_HEADERS = new Set([
 const STRIP_RESPONSE_HEADERS = new Set([
   "connection",
   "keep-alive",
-  "transfer-encoding",
-  "upgrade",
+  "proxy-authenticate",
   "proxy-connection",
   "set-cookie",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
 ])
 
 type SessionToken =
@@ -66,10 +81,25 @@ type SessionToken =
   | { state: "refreshed"; token: string }
   | { state: "invalid" }
 
+function connectionHeaders(value: string | null | string[] | undefined): Set<string> {
+  const names = new Set<string>()
+  if (!value) return names
+  const values = Array.isArray(value) ? value : [value]
+  for (const entry of values) {
+    for (const part of entry.split(",")) {
+      const name = part.trim().toLowerCase()
+      if (name) names.add(name)
+    }
+  }
+  return names
+}
+
 function upstreamHeaders(request: Request, token: string): Record<string, string> {
+  const nominated = connectionHeaders(request.headers.get("connection"))
   const headers: Record<string, string> = {}
   for (const [k, v] of request.headers) {
-    if (!STRIP_REQUEST_HEADERS.has(k.toLowerCase())) headers[k] = v
+    const lower = k.toLowerCase()
+    if (!STRIP_REQUEST_HEADERS.has(lower) && !nominated.has(lower)) headers[k] = v
   }
   headers.authorization = `Bearer ${token}`
   headers.host = new URL(mealieInternalUrl()).host
@@ -78,10 +108,12 @@ function upstreamHeaders(request: Request, token: string): Record<string, string
 }
 
 function buildResponseHeaders(incoming: http.IncomingMessage): Headers {
+  const nominated = connectionHeaders(incoming.headers.connection)
   const headers = new Headers()
   for (const [k, v] of Object.entries(incoming.headers)) {
     if (v === undefined) continue
-    if (STRIP_RESPONSE_HEADERS.has(k.toLowerCase())) continue
+    const lower = k.toLowerCase()
+    if (STRIP_RESPONSE_HEADERS.has(lower) || nominated.has(lower)) continue
     if (Array.isArray(v)) {
       for (const item of v) headers.append(k, item)
     } else {
@@ -116,6 +148,11 @@ function send(
   pathWithQuery: string,
   slot: MealieSlot | null
 ): Promise<Response> {
+  if (request.signal.aborted) {
+    return Promise.reject(
+      request.signal.reason ?? new DOMException("Client disconnected", "AbortError")
+    )
+  }
   const base = new URL(mealieInternalUrl())
   const isHttps = base.protocol === "https:"
   const transport = isHttps ? httpsRequest : httpRequest
@@ -124,6 +161,17 @@ function send(
   return measureServerTiming("mealie", () => {
     const span = describeMealieCall(request.method, new URL(pathWithQuery, base).pathname)
     return new Promise<Response>((resolve, reject) => {
+      let bodyStream: Readable | null = null
+      const destroyBody = () => {
+        if (bodyStream && !bodyStream.destroyed) bodyStream.destroy()
+      }
+      const abandon = () => {
+        destroyBody()
+        upstream.destroy(new Error("Client disconnected"))
+      }
+      const detachAbort = () => {
+        request.signal.removeEventListener("abort", abandon)
+      }
       const upstream = transport(
         {
           protocol: base.protocol,
@@ -136,10 +184,12 @@ function send(
         res => {
           clearTimeout(responseDeadline)
           slot?.release()
+          res.once("close", detachAbort)
           const headers = buildResponseHeaders(res)
           const status = res.statusCode ?? 502
           recordMealieStatus(span, status)
-          const noBody = status === 204 || status === 304 || request.method === "HEAD"
+          const noBody =
+            status === 204 || status === 205 || status === 304 || request.method === "HEAD"
           if (noBody) res.resume()
           resolve(
             new Response(noBody ? null : (Readable.toWeb(res) as ReadableStream), {
@@ -154,20 +204,34 @@ function send(
         () => upstream.destroy(new MealieTimeoutError("Mealie did not answer in time")),
         mealieTimeoutMs(request.method)
       )
-      const abandon = () => upstream.destroy(new Error("Client disconnected"))
-      if (request.signal.aborted) abandon()
-      else request.signal.addEventListener("abort", abandon, { once: true })
+      request.signal.addEventListener("abort", abandon, { once: true })
+      upstream.once("close", destroyBody)
       upstream.on("error", error => {
         clearTimeout(responseDeadline)
+        detachAbort()
+        destroyBody()
         reject(
-          error instanceof MealieTimeoutError || request.signal.aborted
+          error instanceof MealieTimeoutError ||
+            error instanceof RequestBodyError ||
+            request.signal.aborted
             ? error
             : new MealieUnreachableError("Mealie could not be reached", { cause: error })
         )
       })
       if (hasBody && request.body) {
-        // @ts-expect-error ReadableStream<Uint8Array> is compatible but types diverge
-        Readable.fromWeb(request.body).pipe(upstream)
+        try {
+          // @ts-expect-error ReadableStream<Uint8Array> is compatible but types diverge
+          bodyStream = Readable.fromWeb(request.body)
+        } catch (error) {
+          upstream.destroy(new RequestBodyError("Request body could not be read", { cause: error }))
+          return
+        }
+        bodyStream.on("error", error => {
+          if (!upstream.destroyed) {
+            upstream.destroy(new RequestBodyError("Request body stream failed", { cause: error }))
+          }
+        })
+        bodyStream.pipe(upstream)
       } else {
         upstream.end()
       }
@@ -202,10 +266,17 @@ async function refreshSessionToken(token: string): Promise<SessionToken> {
       mealieFetch(`${mealieInternalUrl()}/api/auth/refresh`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
+        timeoutMs: mealieReadTimeoutMs(),
       })
     )
-    if (res.status === 401) return { state: "invalid" }
-    if (!res.ok) return { state: "valid", token }
+    if (res.status === 401) {
+      await res.body?.cancel()
+      return { state: "invalid" }
+    }
+    if (!res.ok) {
+      await res.body?.cancel()
+      return { state: "valid", token }
+    }
     const body = (await res.json()) as { access_token?: string }
     return typeof body.access_token === "string"
       ? { state: "refreshed", token: body.access_token }
@@ -252,6 +323,9 @@ export async function handleApiProxy(request: Request): Promise<Response> {
     return await proxyToMealie(request)
   } catch (error) {
     if (request.signal.aborted) return new Response(null, { status: 499 })
+    if (error instanceof RequestBodyError) {
+      return new Response("Bad Request", { status: 400, headers: { "Cache-Control": "no-store" } })
+    }
     const failure = upstreamFailureResponse(error)
     if (failure) return failure
     throw error

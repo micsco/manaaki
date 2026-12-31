@@ -1,12 +1,14 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
 
 import { parseCookie, serializeCookie } from "./cookies"
-import { mealieInternalUrl, publicOriginOverride } from "./env"
+import { mealieInternalUrl, mealieReadTimeoutMs, publicOriginOverride } from "./env"
+import { reportLoginFailure } from "./loginFailures"
 import { mealieFetch } from "./mealieUpstream"
 import { isSecureRequest, sealJson, unsealJson } from "./session"
 import { buildSilentAttemptMarkerCookie, readKnownDevice, safeReturnPath } from "./silentLogin"
 
 const ATTEMPT_MAX_AGE_SECONDS = 600
+const LOGIN_ERROR_PATH = "/login?error=oauth"
 const OIDC_PURPOSE = "oidc"
 const STATE_PATTERN = /^[A-Za-z0-9_-]{16,64}$/
 
@@ -38,9 +40,12 @@ function attemptCookieOptions(secure: boolean, maxAge: number) {
   return { maxAge, httpOnly: true, secure, sameSite: "lax" as const, path: "/" }
 }
 
-async function fetchProviderConfig(): Promise<ProviderConfig> {
-  const res = await mealieFetch(`${mealieInternalUrl()}/api/auth/oauth/native/config`)
-  if (!res.ok) throw new Error(`OIDC provider config unavailable: ${res.status}`)
+async function fetchProviderConfig(signal?: AbortSignal): Promise<ProviderConfig> {
+  const res = await mealieFetch(`${mealieInternalUrl()}/api/auth/oauth/native/config`, { signal })
+  if (!res.ok) {
+    await res.body?.cancel()
+    throw new Error(`OIDC provider config unavailable: ${res.status}`)
+  }
   return (await res.json()) as ProviderConfig
 }
 
@@ -63,7 +68,7 @@ function equalStates(a: string, b: string): boolean {
 }
 
 export async function beginNativeLogin(request: Request): Promise<Response> {
-  const config = await fetchProviderConfig()
+  const config = await fetchProviderConfig(request.signal)
   const params = new URL(request.url).searchParams
   const silent = params.get("silent") === "1"
   const attempt: LoginAttempt = {
@@ -136,6 +141,24 @@ export function buildClearLoginAttemptCookie(secure: boolean, state: string): st
   return serializeCookie(attemptCookieName(secure, state), "", attemptCookieOptions(secure, 0))
 }
 
+export async function handleOAuthStart(request: Request): Promise<Response> {
+  try {
+    return await beginNativeLogin(request)
+  } catch (error) {
+    reportLoginFailure("start", error)
+    const params = new URL(request.url).searchParams
+    const silent = params.get("silent") === "1"
+    const headers = new Headers({ "Cache-Control": "no-store" })
+    if (silent) {
+      headers.set("Location", safeReturnPath(params.get("returnTo")))
+      headers.append("Set-Cookie", buildSilentAttemptMarkerCookie(isSecureRequest(request)))
+    } else {
+      headers.set("Location", LOGIN_ERROR_PATH)
+    }
+    return new Response(null, { status: 302, headers })
+  }
+}
+
 export async function completeNativeLogin(request: Request): Promise<string> {
   const url = new URL(request.url)
   const code = url.searchParams.get("code")
@@ -155,8 +178,13 @@ export async function completeNativeLogin(request: Request): Promise<string> {
       redirect_uri: attempt.redirectUri,
       nonce: attempt.nonce,
     }),
+    signal: request.signal,
+    timeoutMs: mealieReadTimeoutMs(),
   })
-  if (!res.ok) throw new Error(`OIDC token exchange failed: ${res.status}`)
+  if (!res.ok) {
+    await res.body?.cancel()
+    throw new Error(`OIDC token exchange failed: ${res.status}`)
+  }
   const body = (await res.json()) as { access_token?: unknown }
   if (typeof body.access_token !== "string")
     throw new Error("OIDC token exchange returned no access_token")

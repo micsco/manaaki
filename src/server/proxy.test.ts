@@ -637,3 +637,59 @@ describe("handleApiProxy — content-encoding passthrough", () => {
     expect(res.headers.get("content-length")).toBe(String(fakeGzipBody.length))
   })
 })
+
+describe("handleApiProxy — hop-by-hop headers", () => {
+  it("strips hop-by-hop and Connection-nominated headers in both directions", async () => {
+    setNextResponse({
+      status: 200,
+      headers: {
+        "proxy-authenticate": "Basic realm=internal",
+        te: "trailers",
+        trailer: "x-checksum",
+        connection: "x-upstream-hop, keep-alive",
+        "x-upstream-hop": "secret",
+        "x-keep": "yes",
+      },
+      body: "{}",
+    })
+    const res = await handleApiProxy(
+      new Request("https://app/api/recipes", {
+        headers: {
+          host: "manaaki.micsco.nz",
+          "x-forwarded-proto": "https",
+          connection: "x-hop-secret, upgrade",
+          "x-hop-secret": "do-not-forward",
+          "transfer-encoding": "chunked",
+          expect: "100-continue",
+          "keep-alive": "timeout=5",
+          upgrade: "websocket",
+          te: "trailers",
+          trailer: "x-checksum",
+          "proxy-connection": "keep-alive",
+          "proxy-authorization": "Basic abc",
+          "x-client-keep": "forwarded",
+        },
+      })
+    )
+    expect(res.status).toBe(200)
+    expect(lastUpstreamRequest?.headers.connection ?? "").not.toMatch(/x-hop-secret|upgrade/i)
+    for (const header of [
+      "x-hop-secret",
+      "transfer-encoding",
+      "expect",
+      "keep-alive",
+      "upgrade",
+      "te",
+      "trailer",
+      "proxy-connection",
+      "proxy-authorization",
+    ]) {
+      expect(lastUpstreamRequest?.headers).not.toHaveProperty(header)
+    }
+    expect(lastUpstreamRequest?.headers["x-client-keep"]).toBe("forwarded")
+    for (const header of ["proxy-authenticate", "te", "trailer", "connection", "x-upstream-hop"]) {
+      expect(res.headers.get(header)).toBeNull()
+    }
+    expect(res.headers.get("x-keep")).toBe("yes")
+  })
+})

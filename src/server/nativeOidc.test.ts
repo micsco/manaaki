@@ -7,9 +7,10 @@ import {
   beginNativeLogin,
   buildClearLoginAttemptCookie,
   completeNativeLogin,
+  handleOAuthStart,
   readLoginAttempt,
 } from "./nativeOidc"
-import { buildKnownDeviceSetCookie } from "./silentLogin"
+import { buildKnownDeviceSetCookie, silentLoginRedirect } from "./silentLogin"
 
 interface UpstreamRequest {
   method: string
@@ -19,6 +20,7 @@ interface UpstreamRequest {
 
 let server: http.Server
 let upstreamRequests: UpstreamRequest[] = []
+let configStatus = 200
 let tokenResponse: { status: number; body: string } = {
   status: 200,
   body: JSON.stringify({ access_token: "mealie-jwt", token_type: "bearer", expires_in: 172800 }),
@@ -40,8 +42,12 @@ function startServer(): Promise<void> {
       req.on("end", () => {
         upstreamRequests.push({ method: req.method ?? "GET", url: req.url ?? "/", body: rawBody })
         if (req.url === "/api/auth/oauth/native/config") {
-          res.writeHead(200, { "content-type": "application/json" })
-          res.end(JSON.stringify(providerConfig))
+          res.writeHead(configStatus, { "content-type": "application/json" })
+          res.end(
+            configStatus === 200
+              ? JSON.stringify(providerConfig)
+              : JSON.stringify({ detail: "Unavailable" })
+          )
           return
         }
         if (req.url === "/api/auth/oauth/native/token") {
@@ -64,6 +70,7 @@ function startServer(): Promise<void> {
 beforeEach(async () => {
   process.env.SESSION_SECRET = "unit-test-secret"
   upstreamRequests = []
+  configStatus = 200
   tokenResponse = {
     status: 200,
     body: JSON.stringify({ access_token: "mealie-jwt", token_type: "bearer", expires_in: 172800 }),
@@ -307,5 +314,62 @@ describe("buildClearLoginAttemptCookie", () => {
     expect(cleared).toMatch(/^__Host-manaaki_oidc_state-0123456789abcdef=;/)
     expect(cleared).toContain("Max-Age=0")
     expect(cleared).toContain("Secure")
+  })
+})
+
+describe("handleOAuthStart", () => {
+  it("returns a silent start to its safe returnTo with a cooldown marker when Mealie config fails", async () => {
+    configStatus = 503
+    const known = buildKnownDeviceSetCookie("mike@example.com", true).split(";")[0]
+
+    const res = await handleOAuthStart(startRequest("?silent=1&returnTo=%2Fplan%3Fweek%3D2", known))
+
+    expect(res.status).toBe(302)
+    expect(res.headers.get("location")).toBe("/plan?week=2")
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    const marker = res.headers
+      .getSetCookie()
+      .find(cookie => cookie.startsWith("__Host-manaaki_silent=1"))
+    expect(marker).toContain("Max-Age=600")
+    expect(
+      silentLoginRedirect(
+        new Request("https://app/plan?week=2", {
+          headers: {
+            host: "manaaki.micsco.nz",
+            "x-forwarded-proto": "https",
+            accept: "text/html",
+            cookie: `${known}; ${cookieHeaderFrom(marker ?? "")}`,
+          },
+        })
+      )
+    ).toBeNull()
+  })
+
+  it("falls back to /recipes for an unsafe returnTo on silent start failure", async () => {
+    configStatus = 503
+
+    const res = await handleOAuthStart(
+      startRequest("?silent=1&returnTo=https%3A%2F%2Fevil.example")
+    )
+
+    expect(res.status).toBe(302)
+    expect(res.headers.get("location")).toBe("/recipes")
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(res.headers.getSetCookie().some(cookie => cookie.includes("manaaki_silent=1"))).toBe(
+      true
+    )
+  })
+
+  it("redirects an interactive start to /login?error=oauth without a silent marker when config fails", async () => {
+    configStatus = 503
+
+    const res = await handleOAuthStart(startRequest())
+
+    expect(res.status).toBe(302)
+    expect(res.headers.get("location")).toBe("/login?error=oauth")
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(res.headers.getSetCookie().some(cookie => cookie.includes("manaaki_silent="))).toBe(
+      false
+    )
   })
 })

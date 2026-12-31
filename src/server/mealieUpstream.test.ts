@@ -85,6 +85,16 @@ describe("mealieFetch", () => {
     expect(Date.now() - started).toBeGreaterThanOrEqual(150)
   })
 
+  it("uses an explicit timeout override instead of the write deadline", async () => {
+    hangingFetch()
+    const started = Date.now()
+
+    await expect(
+      mealieFetch("http://mealie:9000/api/auth/refresh", { method: "POST", timeoutMs: 30 })
+    ).rejects.toBeInstanceOf(MealieTimeoutError)
+    expect(Date.now() - started).toBeLessThan(150)
+  })
+
   it("stops when the caller aborts, without calling it a timeout", async () => {
     hangingFetch()
     const caller = new AbortController()

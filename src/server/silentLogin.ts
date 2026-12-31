@@ -107,6 +107,10 @@ export function handleSilentLoginRequest(
   if (!location) return null
   return new Response(null, {
     status: 302,
-    headers: { Location: location, "Cache-Control": "no-store" },
+    headers: {
+      Location: location,
+      "Cache-Control": "no-store",
+      "Set-Cookie": buildSilentAttemptMarkerCookie(isSecureRequest(request)),
+    },
   })
 }

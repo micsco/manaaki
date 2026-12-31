@@ -188,11 +188,17 @@ describe("silentLoginRedirect", () => {
 })
 
 describe("handleSilentLoginRequest", () => {
-  it("returns a no-store 302 for router page requests that qualify", () => {
+  it("returns a no-store 302 with the silent attempt marker for router page requests that qualify", () => {
     const res = handleSilentLoginRequest(pageRequest("/recipes", [knownCookie()]), "router")
     expect(res?.status).toBe(302)
     expect(res?.headers.get("location")).toBe("/api/auth/oauth?silent=1&returnTo=%2Frecipes")
     expect(res?.headers.get("cache-control")).toBe("no-store")
+    const marker = res?.headers.get("set-cookie") ?? ""
+    expect(marker).toMatch(/^__Host-manaaki_silent=1/)
+    expect(marker).toContain("Max-Age=600")
+    expect(
+      silentLoginRedirect(pageRequest("/recipes", [knownCookie(), cookiePair(marker)]))
+    ).toBeNull()
   })
 
   it("never intercepts server function calls", () => {
