@@ -16,12 +16,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core"
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable"
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { mdiDragVertical } from "@mdi/js"
 import { useQueryClient } from "@tanstack/react-query"
@@ -32,6 +27,7 @@ import type { PlanEntryOut } from "../api/generated/types.gen"
 import { mealPlanQueryOptions } from "../hooks/useMealPlan"
 import { toastManager } from "../lib/toastManager"
 import { useHoldAppUpdate } from "../pwa/updateHolds"
+import { nextPlace } from "../utils/planKeyboard"
 import {
   applyOrder,
   changedSlots,
@@ -157,7 +153,9 @@ export function PlanBoard({
   useHoldAppUpdate(saving || activeId !== null, "moving a planned meal")
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(KeyboardSensor, {
+      coordinateGetter: nextPlace,
+    })
   )
   useEffect(() => {
     if (activeId !== null || movedByKeyboard.current === null) return
