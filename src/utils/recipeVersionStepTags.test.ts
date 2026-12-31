@@ -5,6 +5,7 @@ import {
   cookingPlan,
   formatMinutes,
   initialStepPlans,
+  stepMinutes,
   stepTagParts,
   visibleTag,
 } from "./recipeVersionStepTags"
@@ -81,5 +82,14 @@ describe("cookingPlan", () => {
       { step: 2, parts: ["Zone 1", "Air Fry", "190°C", "22 min"], alongsidePrevious: false },
       { step: 3, parts: ["Zone 2", "Air Fry", "190°C", "10 min"], alongsidePrevious: true },
     ])
+  })
+})
+
+describe("stepMinutes", () => {
+  it("gives each step its tagged time and drops times the edited text no longer states", () => {
+    const steps = ["Mix.", "Air fry for 10 minutes.", "Air fry for 10 minutes."]
+    const plans = initialStepPlans(steps, [prep, airFry, airFry])
+    const edited = [steps[0], steps[1], "Air fry for 14 minutes."]
+    expect(stepMinutes(edited, plans)).toEqual([prep.minutes, 10, null])
   })
 })

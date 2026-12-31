@@ -4,15 +4,16 @@ import type { ReactNode } from "react"
 import { describe, expect, it } from "vitest"
 
 import type { RecipeSummary } from "../api/generated/types.gen"
+import { type DeepPartial, fixture } from "../test/fixture"
 import { applyRecipeFilters, useRecipeFilters } from "./useRecipeFilters"
 
-function makeRecipe(overrides: Partial<RecipeSummary> = {}): RecipeSummary {
-  return {
+function makeRecipe(overrides: DeepPartial<RecipeSummary> = {}): RecipeSummary {
+  return fixture<RecipeSummary>({
     id: "recipe-id",
     slug: "test-recipe",
     name: "Test Recipe",
     ...overrides,
-  }
+  })
 }
 
 describe("applyRecipeFilters", () => {

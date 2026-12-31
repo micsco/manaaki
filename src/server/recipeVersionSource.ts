@@ -1,4 +1,4 @@
-import type { RecipeOutput } from "../api/generated"
+import type { RecipeOut } from "../api/generated"
 import type { DraftSource } from "../utils/recipeVersionDraft"
 import { cookingMethod } from "../utils/recipeVersions"
 import type { DraftRequestRecipe } from "./recipeVersionAi"
@@ -7,7 +7,7 @@ function minutes(seconds: number | null | undefined): number | null {
   return seconds ? Math.round(seconds / 60) : null
 }
 
-export function toDraftRecipe(recipe: RecipeOutput): DraftRequestRecipe {
+export function toDraftRecipe(recipe: RecipeOut): DraftRequestRecipe {
   const waiting = recipe.extras?.waitingTime
   return {
     name: recipe.name ?? "Recipe",
@@ -28,7 +28,7 @@ export function toDraftRecipe(recipe: RecipeOutput): DraftRequestRecipe {
   }
 }
 
-export function toSource(recipe: RecipeOutput, draftRecipe: DraftRequestRecipe): DraftSource {
+export function toSource(recipe: RecipeOut, draftRecipe: DraftRequestRecipe): DraftSource {
   return {
     name: draftRecipe.name,
     method: draftRecipe.method,

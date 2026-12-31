@@ -102,6 +102,28 @@ export function parseStepSegments(text: string): StepSegment[] {
   return segments
 }
 
+export function formatDurationText(seconds: number): string {
+  const units: [number, string][] = [
+    [Math.floor(seconds / 3600), "hr"],
+    [Math.floor((seconds % 3600) / 60), "min"],
+    [Math.floor(seconds % 60), "sec"],
+  ]
+  return units.flatMap(([value, unit]) => (value > 0 ? [`${value} ${unit}`] : [])).join(" ")
+}
+
+export function stepSegments(
+  text: string,
+  durationSeconds: number | null | undefined
+): StepSegment[] {
+  const segments = parseStepSegments(text)
+  if (!durationSeconds || durationSeconds < 1) return segments
+  if (segments.some(segment => segment.type === "timer")) return segments
+  return [
+    ...segments,
+    { type: "timer", value: formatDurationText(durationSeconds), seconds: durationSeconds },
+  ]
+}
+
 export function formatTimerDisplay(seconds: number): string {
   const safeSeconds = Math.max(0, Math.floor(seconds))
   const hours = Math.floor(safeSeconds / 3600)

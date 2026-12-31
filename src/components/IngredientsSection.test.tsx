@@ -63,7 +63,9 @@ describe("IngredientsSection", () => {
           ingredients={[
             {
               ...ingredients[0],
-              substitutions: [{ substituteFood: { id: "spelt", name: "spelt flour" } }],
+              substitutions: [
+                { substituteFood: { id: "spelt", name: "spelt flour", pluralName: null } },
+              ],
             },
           ]}
           recipeId="test-recipe"

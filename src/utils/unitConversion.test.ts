@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import type { CreateIngredientUnit } from "../api/generated/types.gen"
+import type { IngredientUnitCreate } from "../api/generated/types.gen"
 import { convertAmount, isConvertible, isUnitPreference } from "./unitConversion"
 
-function unit(name: string, standardQuantity: number, standardUnit: string): CreateIngredientUnit {
+function unit(name: string, standardQuantity: number, standardUnit: string): IngredientUnitCreate {
   return { name, standardQuantity, standardUnit }
 }
 
@@ -19,7 +19,7 @@ const kilogram = unit("kilogram", 1, "kilogram")
 const millilitre = unit("millilitre", 1, "milliliter")
 const litre = unit("litre", 1, "liter")
 
-function shown(quantity: number, from: CreateIngredientUnit, system: "metric" | "us") {
+function shown(quantity: number, from: IngredientUnitCreate, system: "metric" | "us") {
   const converted = convertAmount({ quantity, unit: from }, system)
   return converted && `${converted.quantity} ${converted.unit?.name}`
 }

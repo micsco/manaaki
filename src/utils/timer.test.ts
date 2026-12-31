@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 
-import { formatTimerDisplay, parseDurationToSeconds, parseStepSegments } from "./timer"
+import {
+  formatDurationText,
+  formatTimerDisplay,
+  parseDurationToSeconds,
+  parseStepSegments,
+  stepSegments,
+} from "./timer"
 
 describe("parseDurationToSeconds", () => {
   it("parses single minute values", () => {
@@ -130,5 +136,31 @@ describe("formatTimerDisplay", () => {
 
   it("handles negative values gracefully by clamping to zero", () => {
     expect(formatTimerDisplay(-10)).toBe("00:00")
+  })
+})
+
+describe("formatDurationText", () => {
+  it("names only the units that are present", () => {
+    expect(formatDurationText(45)).toBe("45 sec")
+    expect(formatDurationText(600)).toBe("10 min")
+    expect(formatDurationText(5430)).toBe("1 hr 30 min 30 sec")
+  })
+})
+
+describe("stepSegments", () => {
+  it("adds the stored duration only when the text has no time of its own", () => {
+    expect(stepSegments("Rest the dough.", 600)).toEqual([
+      { type: "text", value: "Rest the dough." },
+      { type: "timer", value: "10 min", seconds: 600 },
+    ])
+    expect(stepSegments("Rest for 5 minutes.", 600)).toEqual(
+      parseStepSegments("Rest for 5 minutes.")
+    )
+  })
+
+  it.each([null, undefined, 0])("adds nothing for a stored duration of %s", duration => {
+    expect(stepSegments("Rest the dough.", duration)).toEqual([
+      { type: "text", value: "Rest the dough." },
+    ])
   })
 })

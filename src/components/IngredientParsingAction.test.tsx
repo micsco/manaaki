@@ -2,12 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { RecipeOut } from "../api/generated/types.gen"
 import * as catalog from "../api/ingredientCatalog"
 import { loadFoodRecipeCount } from "../api/ingredientPopularity"
 import * as parsing from "../api/recipeParsing"
 import { useCurrentUser } from "../hooks/useCurrentUser"
 import { resetUpdateHoldsForTesting, updateBlockers } from "../pwa/updateHolds"
 import { useOnline } from "../pwa/useOnline"
+import { fixture } from "../test/fixture"
 import { render, screen, waitFor } from "../test/render"
 import { IngredientParsingAction } from "./IngredientParsingAction"
 import { RecipeRepair } from "./RecipeRepair"
@@ -28,10 +30,10 @@ vi.mock("../api/ingredientCatalog", () => ({
   loadIngredientCatalog: vi.fn(),
   createIngredientMatch: vi.fn(),
 }))
-const recipe = {
+const recipe = fixture<RecipeOut>({
   id: "recipe",
   recipeIngredient: [{ note: "275g diced lamb", referenceId: "original" }],
-}
+})
 const suggestion = {
   input: "275g diced lamb",
   confidence: { average: 0.6 },

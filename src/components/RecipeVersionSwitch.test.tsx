@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
+import { fixture } from "../test/fixture"
 import { render, screen } from "../test/render"
 import { encodeRecipeId } from "../utils/recipe"
 import { RecipeVersionSwitch } from "./RecipeVersionSwitch"
@@ -23,13 +24,13 @@ vi.mock("../hooks/useRecipeList", () => ({
   ],
 }))
 
-const oven: RecipeOutput = {
+const oven = fixture<RecipeOut>({
   id: ovenId,
   slug: "bbq-potatoes",
   name: "BBQ potatoes",
   tools: [],
   extras: { airFryerVersion: airFryerId },
-}
+})
 
 describe("RecipeVersionSwitch", () => {
   it("marks the current method and links to the other version", () => {

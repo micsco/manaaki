@@ -4,7 +4,7 @@ import { useEffect } from "react"
 
 import { configureApiClient } from "../api/client"
 import { getOneApiRecipesSlugGet } from "../api/generated/sdk.gen"
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import { KitchenLayout } from "../components/KitchenLayout"
 import { RecipeBody } from "../components/RecipeBody"
 import { RecipeHeader } from "../components/RecipeHeader"
@@ -18,7 +18,7 @@ import { decodeRecipeId, recipeImageUrl, recipeTimes, recipeUrl } from "../utils
 import { isSavedFromElsewhere } from "../utils/recipeProvenance"
 import { buildRecipeJsonLd } from "../utils/recipeStructuredData"
 
-async function loader({ params }: { params: { id: string; slug: string } }): Promise<RecipeOutput> {
+async function loader({ params }: { params: { id: string; slug: string } }): Promise<RecipeOut> {
   configureApiClient()
   const uuid = decodeRecipeId(params.id)
   const r = await getOneApiRecipesSlugGet({ path: { slug: uuid } })

@@ -4,7 +4,7 @@ import React from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import * as sdk from "../api/generated/sdk.gen"
-import type { RecipeSummary } from "../api/generated/types.gen"
+import type { CategoryOut, RecipeSummary, TagOut, ToolOut } from "../api/generated/types.gen"
 import {
   RecipeCardInfoBadges,
   RecipeCardTimeBadge,
@@ -12,6 +12,7 @@ import {
 } from "../components/RecipeCardMeta"
 import { useCurrentUser } from "../hooks/useCurrentUser"
 import { readDraft } from "../hooks/usePersistentDraft"
+import { fixture } from "../test/fixture"
 import { render, screen, waitFor } from "../test/render"
 import { Route } from "./recipes.index"
 
@@ -49,11 +50,11 @@ vi.mock("../manaaki.svg?react", () => ({
   default: () => null,
 }))
 
-const baseRecipe: RecipeSummary = {
+const baseRecipe = fixture<RecipeSummary>({
   id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
   slug: "banana-bread",
   name: "Banana Bread",
-}
+})
 
 describe("RecipeCardTimeBadge", () => {
   it("shows formatted time when totalTime is present", () => {
@@ -121,7 +122,10 @@ describe("RecipeCardToolBadges", () => {
     it("shows slow cooker badge when tools array contains 'Slow Cooker'", () => {
       render(
         <RecipeCardToolBadges
-          recipe={{ ...baseRecipe, tools: [{ id: "1", name: "Slow Cooker", slug: "slow-cooker" }] }}
+          recipe={{
+            ...baseRecipe,
+            tools: fixture<ToolOut[]>([{ id: "1", name: "Slow Cooker", slug: "slow-cooker" }]),
+          }}
         />
       )
       expect(screen.getByText("Slow cooker")).toBeInTheDocument()
@@ -130,7 +134,10 @@ describe("RecipeCardToolBadges", () => {
     it("shows slow cooker badge when a tag matches", () => {
       render(
         <RecipeCardToolBadges
-          recipe={{ ...baseRecipe, tags: [{ name: "Slow Cooker", slug: "slow-cooker" }] }}
+          recipe={{
+            ...baseRecipe,
+            tags: fixture<TagOut[]>([{ name: "Slow Cooker", slug: "slow-cooker" }]),
+          }}
         />
       )
       expect(screen.getByText("Slow cooker")).toBeInTheDocument()
@@ -141,7 +148,9 @@ describe("RecipeCardToolBadges", () => {
         <RecipeCardToolBadges
           recipe={{
             ...baseRecipe,
-            recipeCategory: [{ name: "Slow Cooker Meals", slug: "slow-cooker-meals" }],
+            recipeCategory: fixture<CategoryOut[]>([
+              { name: "Slow Cooker Meals", slug: "slow-cooker-meals" },
+            ]),
           }}
         />
       )
@@ -151,7 +160,10 @@ describe("RecipeCardToolBadges", () => {
     it("matches case-insensitively", () => {
       render(
         <RecipeCardToolBadges
-          recipe={{ ...baseRecipe, tools: [{ id: "1", name: "slow cooker", slug: "slow-cooker" }] }}
+          recipe={{
+            ...baseRecipe,
+            tools: fixture<ToolOut[]>([{ id: "1", name: "slow cooker", slug: "slow-cooker" }]),
+          }}
         />
       )
       expect(screen.getByText("Slow cooker")).toBeInTheDocument()
@@ -162,7 +174,10 @@ describe("RecipeCardToolBadges", () => {
     it("shows air fryer badge when tools array contains 'Air Fryer'", () => {
       render(
         <RecipeCardToolBadges
-          recipe={{ ...baseRecipe, tools: [{ id: "2", name: "Air Fryer", slug: "air-fryer" }] }}
+          recipe={{
+            ...baseRecipe,
+            tools: fixture<ToolOut[]>([{ id: "2", name: "Air Fryer", slug: "air-fryer" }]),
+          }}
         />
       )
       expect(screen.getByText("Air fryer")).toBeInTheDocument()
@@ -171,7 +186,10 @@ describe("RecipeCardToolBadges", () => {
     it("matches case-insensitively", () => {
       render(
         <RecipeCardToolBadges
-          recipe={{ ...baseRecipe, tools: [{ id: "2", name: "air fryer", slug: "air-fryer" }] }}
+          recipe={{
+            ...baseRecipe,
+            tools: fixture<ToolOut[]>([{ id: "2", name: "air fryer", slug: "air-fryer" }]),
+          }}
         />
       )
       expect(screen.getByText("Air fryer")).toBeInTheDocument()
@@ -183,10 +201,10 @@ describe("RecipeCardToolBadges", () => {
       <RecipeCardToolBadges
         recipe={{
           ...baseRecipe,
-          tools: [
+          tools: fixture<ToolOut[]>([
             { id: "1", name: "Slow Cooker", slug: "slow-cooker" },
             { id: "2", name: "Air Fryer", slug: "air-fryer" },
-          ],
+          ]),
         }}
       />
     )
@@ -199,8 +217,8 @@ describe("RecipeCardToolBadges", () => {
       <RecipeCardToolBadges
         recipe={{
           ...baseRecipe,
-          tools: [{ id: "3", name: "Stand Mixer", slug: "stand-mixer" }],
-          tags: [{ name: "Dinner", slug: "dinner" }],
+          tools: fixture<ToolOut[]>([{ id: "3", name: "Stand Mixer", slug: "stand-mixer" }]),
+          tags: fixture<TagOut[]>([{ name: "Dinner", slug: "dinner" }]),
         }}
       />
     )
@@ -209,7 +227,14 @@ describe("RecipeCardToolBadges", () => {
 
   it("renders nothing when tools, tags and categories are all empty", () => {
     const { container } = render(
-      <RecipeCardToolBadges recipe={{ ...baseRecipe, tools: [], tags: [], recipeCategory: [] }} />
+      <RecipeCardToolBadges
+        recipe={{
+          ...baseRecipe,
+          tools: fixture<ToolOut[]>([]),
+          tags: fixture<TagOut[]>([]),
+          recipeCategory: fixture<CategoryOut[]>([]),
+        }}
+      />
     )
     expect(container.firstChild).toBeNull()
   })

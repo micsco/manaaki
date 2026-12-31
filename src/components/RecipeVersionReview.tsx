@@ -1,6 +1,6 @@
 import { useId, useState } from "react"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import {
   type DraftCheck,
   type DraftSource,
@@ -157,7 +157,7 @@ export function OriginalPanel({
   source,
   className = "",
 }: {
-  recipe: RecipeOutput
+  recipe: RecipeOut
   source: DraftSource
   className?: string
 }) {
@@ -205,7 +205,7 @@ export function DraftEditor({
   onChange,
   className = "",
 }: {
-  recipe: RecipeOutput
+  recipe: RecipeOut
   source: DraftSource
   target: CookingMethod
   state: ReviewState

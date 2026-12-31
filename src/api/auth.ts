@@ -1,9 +1,13 @@
 import { createIsomorphicFn, createServerFn } from "@tanstack/react-start"
 
 import { withClientBuild } from "./clientBuild"
-import type { UserOut } from "./generated"
+import type { UserOutOutput } from "./generated"
 
-export type CurrentUser = { user: UserOut | null; isAnonymous: boolean; groupSlug: string | null }
+export type CurrentUser = {
+  user: UserOutOutput | null
+  isAnonymous: boolean
+  groupSlug: string | null
+}
 
 // A server function: runs on the server during SSR (so the /plan and /shopping
 // beforeLoad guards resolve identity from the request cookie directly, with no

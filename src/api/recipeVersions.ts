@@ -25,8 +25,8 @@ import {
 import type {
   RecipeIngredientInput,
   RecipeIngredientOutput,
-  RecipeOutput,
-  RecipeTool,
+  RecipeOut,
+  ToolDraft,
 } from "./generated/types.gen"
 
 const DRAFT_URL = "/api/manaaki/recipe-versions/draft"
@@ -201,12 +201,16 @@ function withoutVersionLinks(extras: Record<string, unknown> | null | undefined)
   return Object.fromEntries(Object.entries(extras ?? {}).filter(([key]) => !versionKeys.has(key)))
 }
 
-async function methodTool(target: CookingMethod): Promise<RecipeTool | null> {
+async function methodTool(target: CookingMethod): Promise<ToolDraft | null> {
   const slug = toolSlugByMethod.get(target)
   if (!slug) return null
   const result = await getOneBySlugApiOrganizersToolsSlugToolSlugGet({ path: { tool_slug: slug } })
   if (!result.data) throw new Error(`Mealie has no "${COOKING_METHOD_LABELS[target]}" tool.`)
   return { id: result.data.id, name: result.data.name, slug: result.data.slug }
+}
+
+function stepDurationSeconds(minutes: number | null | undefined): number | null {
+  return minutes && minutes > 0 ? Math.round(minutes * 60) : null
 }
 
 export async function saveRecipeVersion({
@@ -215,13 +219,15 @@ export async function saveRecipeVersion({
   target,
   acceptedChanges,
   acceptedNew,
+  stepMinutes = [],
   existingCopy,
 }: {
-  original: RecipeOutput
+  original: RecipeOut
   draft: RecipeVersionDraft
   target: CookingMethod
   acceptedChanges: ReadonlySet<number>
   acceptedNew: ReadonlySet<number>
+  stepMinutes?: readonly (number | null)[]
   existingCopy?: SavedRecipeRef
 }): Promise<SavedRecipeRef> {
   if (!original.id || !original.slug) throw new Error("The original recipe is missing its id.")
@@ -261,16 +267,20 @@ export async function saveRecipeVersion({
       name: draft.name.trim(),
       description: draft.description.trim(),
       recipeInstructions: draft.steps
-        .map(text => text.trim())
-        .filter(Boolean)
-        .map(text => ({ title: "", summary: "", text, ingredientReferences: [] })),
+        .map((text, index) => ({
+          title: "",
+          summary: "",
+          text: text.trim(),
+          durationSeconds: stepDurationSeconds(stepMinutes[index]),
+          ingredientReferences: [],
+        }))
+        .filter(step => step.text),
       prepTimeSeconds: draft.prepMinutes > 0 ? draft.prepMinutes * 60 : null,
       performTimeSeconds: draft.cookMinutes > 0 ? draft.cookMinutes * 60 : null,
       totalTimeSeconds: draft.totalMinutes > 0 ? draft.totalMinutes * 60 : null,
       prepTime: null,
       performTime: null,
       totalTime: null,
-      cookTime: null,
       tools,
       notes: [
         ...(copy.notes ?? [])

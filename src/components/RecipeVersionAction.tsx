@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import { encodeRecipeId } from "../utils/recipe"
 
-export function RecipeVersionAction({ recipe }: { recipe: RecipeOutput }) {
+export function RecipeVersionAction({ recipe }: { recipe: RecipeOut }) {
   if (!recipe.id || !recipe.slug) return null
   return (
     <Link

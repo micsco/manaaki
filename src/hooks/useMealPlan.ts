@@ -1,13 +1,13 @@
 import { queryOptions, useQuery } from "@tanstack/react-query"
 
 import { getAllApiHouseholdsMealplansGet } from "../api/generated/sdk.gen"
-import type { ReadPlanEntry } from "../api/generated/types.gen"
+import type { PlanEntryOut } from "../api/generated/types.gen"
 import { liveQueryOptions } from "../lib/liveQueryOptions"
 
 export function mealPlanQueryOptions(startDate: string, endDate: string) {
   return queryOptions({
     queryKey: ["mealplan", startDate, endDate],
-    queryFn: async (): Promise<ReadPlanEntry[]> => {
+    queryFn: async (): Promise<PlanEntryOut[]> => {
       const response = await getAllApiHouseholdsMealplansGet({
         query: { start_date: startDate, end_date: endDate, perPage: 500 },
       })
@@ -18,7 +18,7 @@ export function mealPlanQueryOptions(startDate: string, endDate: string) {
   })
 }
 
-export function useMealPlan(startDate: string, endDate: string): ReadPlanEntry[] {
+export function useMealPlan(startDate: string, endDate: string): PlanEntryOut[] {
   const { data } = useQuery(mealPlanQueryOptions(startDate, endDate))
   return data ?? []
 }

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 
 import { z } from "zod"
 
-import { getOneApiRecipesSlugGet, type RecipeOutput } from "../api/generated"
+import { getOneApiRecipesSlugGet, type RecipeOut } from "../api/generated"
 import {
   checkDraft,
   type DraftMetrics,
@@ -182,7 +182,7 @@ export async function recipeVersionDraftHandler(request: Request): Promise<Respo
   if (!parsed.success) return error(400, "Choose a recipe and a cooking method.")
   const { recipeId, target, notes } = parsed.data
 
-  let recipe: RecipeOutput
+  let recipe: RecipeOut
   try {
     const result = await getOneApiRecipesSlugGet({
       client: createMealieClient(token),

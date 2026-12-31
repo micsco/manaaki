@@ -3,9 +3,11 @@ import {
   parseIngredientsApiParserIngredientsPost,
   patchOneApiRecipesSlugPatch,
 } from "./generated/sdk.gen"
-import type { RecipeOutput, RecipeIngredientInput, ParsedIngredient } from "./generated/types.gen"
+import type { RecipeOut, RecipeIngredientInput, ParsedIngredient } from "./generated/types.gen"
 
-export function unparsedIngredients(recipe: RecipeOutput) {
+export type RecipeIngredientsSource = Partial<Pick<RecipeOut, "id" | "slug" | "recipeIngredient">>
+
+export function unparsedIngredients(recipe: RecipeIngredientsSource) {
   return (recipe.recipeIngredient ?? []).filter(
     item =>
       !item.food &&
@@ -17,7 +19,7 @@ export function unparsedIngredients(recipe: RecipeOutput) {
 }
 
 export function mergeParsedIngredients(
-  recipe: RecipeOutput,
+  recipe: RecipeIngredientsSource,
   parsed: (ParsedIngredient | null)[]
 ): RecipeIngredientInput[] {
   const pending = unparsedIngredients(recipe)

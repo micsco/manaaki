@@ -5,17 +5,18 @@ import { describe, expect, it, vi } from "vitest"
 
 import type { ShoppingListItemOutOutput } from "../api/generated"
 import { recipeListQueryOptions } from "../hooks/useRecipeList"
+import { fixture } from "../test/fixture"
 import { render, screen } from "../test/render"
 import { ShoppingListItemRow } from "./ShoppingListItemRow"
 
-const base = {
+const base = fixture<ShoppingListItemOutOutput>({
   id: "i1",
   shoppingListId: "l1",
   groupId: "g1",
   householdId: "h1",
   display: "2 eggs",
   checked: false,
-} satisfies ShoppingListItemOutOutput
+})
 
 describe("ShoppingListItemRow", () => {
   it("renders the item display text", () => {
@@ -88,13 +89,13 @@ describe("ShoppingListItemRow", () => {
 })
 
 describe("ShoppingListItemRow units", () => {
-  const butter = {
+  const butter = fixture<ShoppingListItemOutOutput>({
     ...base,
     display: "8 ounces butter",
     quantity: 8,
     unit: { id: "oz", name: "ounce", standardQuantity: 1, standardUnit: "ounce" },
     food: { id: "butter", name: "butter" },
-  } satisfies ShoppingListItemOutOutput
+  })
 
   it("shows the item in the chosen units", () => {
     render(

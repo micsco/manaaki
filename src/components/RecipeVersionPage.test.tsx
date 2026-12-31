@@ -2,7 +2,7 @@ import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import * as api from "../api/recipeVersions"
 import { appAnalytics } from "../lib/analytics"
 import { resetUpdateHoldsForTesting, updateBlockers } from "../pwa/updateHolds"
@@ -47,7 +47,7 @@ const recipe = {
   tools: [],
   performTimeSeconds: 4500,
   extras: { slowCookerVersion: "33333333-3333-4333-8333-333333333333" },
-} as unknown as RecipeOutput
+} as unknown as RecipeOut
 const saved = { id: "22222222-2222-4222-8222-222222222222", slug: "bbq-af", name: "AF" }
 
 function respond(draft = goodAirFryerDraft) {

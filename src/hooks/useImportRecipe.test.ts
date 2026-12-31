@@ -4,10 +4,12 @@ import React from "react"
 import { describe, expect, it, vi } from "vitest"
 
 import * as sdk from "../api/generated/sdk.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import { prefetchIngredientPopularity } from "../api/ingredientPopularityCache"
 import { ingredientReviewKey, parseRecipeIngredients } from "../api/recipeParsing"
 import { recipeListRefreshOptions } from "../lib/liveQueryOptions"
 import { toastManager } from "../lib/toastManager"
+import { fixture } from "../test/fixture"
 import { extractErrorMessage, useImportRecipe } from "./useImportRecipe"
 
 vi.mock("../api/generated/sdk.gen", () => ({
@@ -84,7 +86,7 @@ describe("useImportRecipe", () => {
     } as never)
 
     vi.mocked(parseRecipeIngredients).mockResolvedValue({
-      recipe: { id: "new-id" },
+      recipe: fixture<RecipeOut>({ id: "new-id" }),
       parsed: [
         { input: "1 cup flour", ingredient: { food: { name: "flour" }, note: "1 cup flour" } },
       ],
@@ -151,7 +153,10 @@ it("refreshes an active recipe list after import even when its 30-minute cache i
   vi.mocked(sdk.parseRecipeUrlApiRecipesCreateUrlPost).mockResolvedValue({
     data: "new-recipe",
   } as never)
-  vi.mocked(parseRecipeIngredients).mockResolvedValue({ recipe: { id: "new-recipe" }, parsed: [] })
+  vi.mocked(parseRecipeIngredients).mockResolvedValue({
+    recipe: fixture<RecipeOut>({ id: "new-recipe" }),
+    parsed: [],
+  })
   const { queryClient, wrapper } = setup()
   const key = ["recipes", "list"]
   queryClient.setQueryData(key, ["existing"])

@@ -8,7 +8,7 @@ import {
   deleteOneApiHouseholdsMealplansItemIdDelete,
   updateOneApiHouseholdsMealplansItemIdPut,
 } from "../api/generated/sdk.gen"
-import type { PlanEntryType, ReadPlanEntry } from "../api/generated/types.gen"
+import type { PlanEntryType, PlanEntryOut } from "../api/generated/types.gen"
 import { mealPlanQueryOptions, toIsoDateString } from "../hooks/useMealPlan"
 import { usePersistentDraft } from "../hooks/usePersistentDraft"
 import { recipeListQueryOptions } from "../hooks/useRecipeList"
@@ -41,13 +41,13 @@ type MealPlanForm = {
   otherMeal: boolean
 }
 
-function mealPlanDraftKey(entry?: ReadPlanEntry, recipe?: { id: string }) {
+function mealPlanDraftKey(entry?: PlanEntryOut, recipe?: { id: string }) {
   if (entry) return `meal-plan:entry:${entry.id}`
   if (recipe) return `meal-plan:recipe:${recipe.id}`
   return "meal-plan:new"
 }
 
-function entryFingerprint(entry: ReadPlanEntry) {
+function entryFingerprint(entry: PlanEntryOut) {
   return JSON.stringify([
     entry.date,
     entry.entryType ?? null,
@@ -66,7 +66,7 @@ export function MealPlanDialog({
 }: {
   date: string
   recipe?: { id: string; name?: string | null }
-  entry?: ReadPlanEntry
+  entry?: PlanEntryOut
   mealType?: PlanEntryType
   onClose: () => void
 }) {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { goodAirFryerDraft } from "../test/fixtures/recipeVersionDrafts"
 import * as sdk from "./generated/sdk.gen"
-import type { RecipeOutput } from "./generated/types.gen"
+import type { RecipeOut } from "./generated/types.gen"
 import {
   applyIngredientChanges,
   RecipeVersionLinkError,
@@ -37,7 +37,7 @@ const original = {
   extras: { waitingTime: "chill 1 h" },
   notes: [{ title: "Tip", text: "Use floury potatoes." }],
   recipeIngredient: ingredients,
-} as unknown as RecipeOutput
+} as unknown as RecipeOut
 const copy = { ...original, id: COPY_ID, slug: "bbq-potatoes-air-fryer", name: "Copy" }
 
 const getOne = vi.mocked(sdk.getOneApiRecipesSlugGet)
@@ -144,6 +144,23 @@ describe("saveRecipeVersion", () => {
     expect(originalBody.extras).toEqual({ waitingTime: "chill 1 h", airFryerVersion: COPY_ID })
     expect(originalBody.notes).toHaveLength(2)
     expect(originalBody.notes[1].text).toContain("/bbq-potatoes-air-fryer")
+  })
+
+  it("saves step durations against the right steps when a blank step is dropped", async () => {
+    await save({
+      draft: { ...goodAirFryerDraft, steps: ["Mix.", " ", "Air fry for 20 minutes."] },
+      stepMinutes: [null, 5, 20],
+    })
+    const body = patch.mock.calls[0][0].body as Record<string, any>
+    expect(
+      body.recipeInstructions.map((step: { text: string; durationSeconds: number | null }) => [
+        step.text,
+        step.durationSeconds,
+      ])
+    ).toEqual([
+      ["Mix.", null],
+      ["Air fry for 20 minutes.", 1200],
+    ])
   })
 
   it("drops copied version-link notes so the copy doesn't point at itself", async () => {

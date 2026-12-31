@@ -187,5 +187,27 @@ describe("InstructionStep", () => {
         screen.getByRole("button", { name: "Step 2: Roast vegetables, completed" })
       ).toBeInTheDocument()
     })
+
+    it("offers a timer from Mealie's step duration when the text gives no time", async () => {
+      const user = userEvent.setup()
+      const step: RecipeStep = { id: "step-timer-2", text: "Simmer gently.", durationSeconds: 5400 }
+      render(<InstructionStep step={step} index={0} recipeId="recipe-1" />)
+
+      await user.click(screen.getByRole("button", { name: "Start timer for 1 hr 30 min" }))
+
+      expect(screen.getByRole("button", { name: /timer running: 1:30:00/i })).toBeInTheDocument()
+    })
+
+    it("keeps the time written in the step when Mealie also stores a duration", () => {
+      render(
+        <InstructionStep
+          step={{ ...stepWithTimer, durationSeconds: 60 }}
+          index={1}
+          recipeId="recipe-1"
+        />
+      )
+      expect(screen.getAllByRole("button", { name: /start timer/i })).toHaveLength(1)
+      expect(screen.getByRole("button", { name: "Start timer for 25 minutes" })).toBeInTheDocument()
+    })
   })
 })

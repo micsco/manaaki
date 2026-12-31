@@ -1,17 +1,18 @@
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
+import { fixture } from "../test/fixture"
 import { render, screen, waitFor } from "../test/render"
 import { ShareRecipeButton } from "./ShareRecipeButton"
 
-const recipe: RecipeOutput = {
+const recipe = fixture<RecipeOut>({
   id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
   slug: "banana-bread",
   name: "Banana Bread",
   recipeIngredient: [],
   recipeInstructions: [],
-}
+})
 
 function setShare(impl?: (data: ShareData) => Promise<void>) {
   Object.defineProperty(navigator, "share", {

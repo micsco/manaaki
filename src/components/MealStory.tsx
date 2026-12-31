@@ -2,7 +2,7 @@ import { mdiCalendarArrowRight, mdiChefHat } from "@mdi/js"
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
-import type { ReadPlanEntry } from "../api/generated/types.gen"
+import type { PlanEntryOut } from "../api/generated/types.gen"
 import { encodeRecipeId, recipeImageUrl, recipeUrl } from "../utils/recipe"
 import { Icon } from "./Icon"
 import { entryTitle } from "./MealPlanEntryCard"
@@ -13,7 +13,7 @@ export function MealStory({
   onEdit,
   timing,
 }: {
-  entry: ReadPlanEntry
+  entry: PlanEntryOut
   onEdit: () => void
   timing?: ReactNode
 }) {

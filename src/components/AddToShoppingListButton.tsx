@@ -5,7 +5,7 @@ import { useState } from "react"
 
 import {
   addRecipeIngredientsToListApiHouseholdsShoppingListsItemIdRecipePost,
-  type RecipeOutput,
+  type RecipeOut,
   removeRecipeIngredientsFromListApiHouseholdsShoppingListsItemIdRecipeRecipeIdDeletePost,
 } from "../api/generated"
 import { useCurrentUser } from "../hooks/useCurrentUser"
@@ -23,7 +23,7 @@ function newListName(): string {
   return `Shop · ${new Date().toLocaleDateString()}`
 }
 
-export function AddToShoppingListButton({ recipe }: { recipe: RecipeOutput }) {
+export function AddToShoppingListButton({ recipe }: { recipe: RecipeOut }) {
   const current = useCurrentUser()
   const list = useCurrentShoppingList({ enabled: Boolean(current && !current.isAnonymous) })
   const qc = useQueryClient()

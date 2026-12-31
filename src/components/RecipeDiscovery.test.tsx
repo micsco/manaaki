@@ -7,9 +7,10 @@ import {
   getAllApiHouseholdsMealplansGet,
   getAllApiRecipesTimelineEventsGet,
 } from "../api/generated/sdk.gen"
-import type { RecipeTimelineEventOut } from "../api/generated/types.gen"
+import type { RecipeSummary, RecipeTimelineEventOut } from "../api/generated/types.gen"
 import { toIsoDateString } from "../hooks/useMealPlan"
 import { recipeDiscoveryQueryOptions } from "../hooks/useRecipeDiscovery"
+import { fixture } from "../test/fixture"
 import { render, screen, waitFor, within } from "../test/render"
 import { RecipeDiscovery } from "./RecipeDiscovery"
 
@@ -21,16 +22,18 @@ vi.mock("@tanstack/react-router", async importOriginal => ({
   ...(await importOriginal<typeof import("@tanstack/react-router")>()),
   Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
 }))
-const recipes = ["Soup", "Pasta"].map((name, i) => ({
-  id: `00000000-0000-4000-8000-00000000000${i + 1}`,
-  slug: name.toLowerCase(),
-  name,
-}))
+const recipes = ["Soup", "Pasta"].map((name, i) =>
+  fixture<RecipeSummary>({
+    id: `00000000-0000-4000-8000-00000000000${i + 1}`,
+    slug: name.toLowerCase(),
+    name,
+  })
+)
 function events(id: string, count = 2): RecipeTimelineEventOut[] {
   return Array.from({ length: count }, (_, i) => {
     const date = new Date()
     date.setDate(date.getDate() - i - 1)
-    return {
+    return fixture<RecipeTimelineEventOut>({
       id: `${id}-${i}`,
       recipeId: recipes.find(recipe => recipe.name === id)!.id,
       householdId: "home",
@@ -41,7 +44,7 @@ function events(id: string, count = 2): RecipeTimelineEventOut[] {
       timestamp: date.toISOString(),
       createdAt: "",
       updatedAt: "",
-    }
+    })
   })
 }
 const props = { userId: "user", householdId: "home", recipes, recipesReady: true, hidden: false }

@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest"
 
-import type { RecipeOutput } from "../../src/api/generated/types.gen"
+import type { RecipeOut } from "../../src/api/generated/types.gen"
+import { fixture } from "../../src/test/fixture"
 import { caseInput } from "./caseInput"
 
-const recipe = (steps: string[]): RecipeOutput => ({
-  name: "Chicken salad",
-  recipeIngredient: [{ display: "4 chicken thighs", quantity: 4 }],
-  recipeInstructions: steps.map(text => ({ text })),
-  tools: [],
-})
+const recipe = (steps: string[]) =>
+  fixture<RecipeOut>({
+    name: "Chicken salad",
+    recipeIngredient: [{ display: "4 chicken thighs", quantity: 4 }],
+    recipeInstructions: steps.map(text => ({ text })),
+    tools: [],
+  })
 
 describe("caseInput", () => {
   it("moves the author's alternative method out of the steps and into the reference", () => {

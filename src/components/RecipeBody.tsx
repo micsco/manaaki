@@ -1,4 +1,4 @@
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import { useCookMode } from "../contexts/CookModeContext"
 import { IngredientsSection } from "./IngredientsSection"
 import { InstructionsSection } from "./InstructionsSection"
@@ -7,7 +7,7 @@ import { RecipeFooter } from "./RecipeFooter"
 import { RecipeTabsMobile } from "./RecipeTabsMobile"
 import { Badge } from "./ui"
 
-function DescriptionRow({ recipe }: { recipe: RecipeOutput }) {
+function DescriptionRow({ recipe }: { recipe: RecipeOut }) {
   const hasDescription = !!recipe.description
   const hasCategories = (recipe.recipeCategory?.length ?? 0) > 0
   const hasTags = (recipe.tags?.length ?? 0) > 0
@@ -52,7 +52,7 @@ function RecipeColumns({
   hasIngredients,
   hasInstructions,
 }: {
-  recipe: RecipeOutput
+  recipe: RecipeOut
   img?: string | null
   isCookMode: boolean
   hasIngredients: boolean
@@ -85,7 +85,7 @@ function RecipeColumns({
   )
 }
 
-export function RecipeBody({ recipe, img }: { recipe: RecipeOutput; img?: string | null }) {
+export function RecipeBody({ recipe, img }: { recipe: RecipeOut; img?: string | null }) {
   const { isCookMode } = useCookMode()
   const hasIngredients = (recipe.recipeIngredient?.length ?? 0) > 0
   const hasInstructions = (recipe.recipeInstructions?.length ?? 0) > 0

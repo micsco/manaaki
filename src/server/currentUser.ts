@@ -1,5 +1,5 @@
 import type { CurrentUser } from "../api/auth"
-import { getLoggedInUserApiUsersSelfGet, type UserOut } from "../api/generated"
+import { getLoggedInUserApiUsersSelfGet, type UserOutOutput } from "../api/generated"
 import { readonlyToken } from "./env"
 import { createMealieClient } from "./mealieClient"
 import { isMealieOverloaded, MealieUnreachableError } from "./mealieUpstream"
@@ -16,7 +16,7 @@ function upstreamFailure(error: unknown, status?: number): Error {
   )
 }
 
-async function getUser(token: string): Promise<UserOut | null> {
+async function getUser(token: string): Promise<UserOutOutput | null> {
   const client = createMealieClient(token)
   const result = await measureServerTiming("identity", () =>
     getLoggedInUserApiUsersSelfGet({ client, throwOnError: false })

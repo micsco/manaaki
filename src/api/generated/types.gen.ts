@@ -5,6 +5,63 @@ export type ClientOptions = {
 };
 
 /**
+ * AIPromptMode
+ */
+export type AiPromptMode = 'append' | 'override';
+
+/**
+ * AIPromptOut
+ */
+export type AiPromptOut = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Issystem
+     */
+    isSystem: boolean;
+    /**
+     * Defaultcontent
+     */
+    defaultContent: string;
+    mode: AiPromptMode | null;
+    /**
+     * Content
+     */
+    content: string | null;
+    /**
+     * Defaultchanged
+     */
+    defaultChanged: boolean;
+};
+
+/**
+ * AIPromptOverrideUpdate
+ */
+export type AiPromptOverrideUpdate = {
+    mode: AiPromptMode;
+    /**
+     * Content
+     */
+    content: string;
+};
+
+/**
+ * AIPromptsOut
+ */
+export type AiPromptsOut = {
+    /**
+     * Globalinstructions
+     */
+    globalInstructions: string | null;
+    /**
+     * Prompts
+     */
+    prompts: Array<AiPromptOut>;
+};
+
+/**
  * AIProviderCreate
  */
 export type AiProviderCreate = {
@@ -53,7 +110,7 @@ export type AiProviderOut = {
     /**
      * Baseurl
      */
-    baseUrl?: string | null;
+    baseUrl: string | null;
     /**
      * Model
      */
@@ -61,17 +118,17 @@ export type AiProviderOut = {
     /**
      * Timeout
      */
-    timeout?: number;
+    timeout: number;
     /**
      * Requestheaders
      */
-    requestHeaders?: {
+    requestHeaders: {
         [key: string]: string;
     };
     /**
      * Requestparams
      */
-    requestParams?: {
+    requestParams: {
         [key: string]: string;
     };
     /**
@@ -97,6 +154,10 @@ export type AiProviderSettingsOut = {
      */
     imageProviderId: string | null;
     /**
+     * Enrichnonaiimports
+     */
+    enrichNonAiImports: boolean;
+    /**
      * Providers
      */
     providers: Array<AiProviderSummary>;
@@ -112,6 +173,10 @@ export type AiProviderSettingsOut = {
      * Imageproviderenabled
      */
     readonly imageProviderEnabled: boolean;
+    /**
+     * Enrichnonaiimportsenabled
+     */
+    readonly enrichNonAiImportsEnabled: boolean;
 };
 
 /**
@@ -130,6 +195,10 @@ export type AiProviderSettingsUpdate = {
      * Imageproviderid
      */
     imageProviderId: string | null;
+    /**
+     * Enrichnonaiimports
+     */
+    enrichNonAiImports?: boolean;
 };
 
 /**
@@ -501,7 +570,7 @@ export type AssignCategories = {
     /**
      * Categories
      */
-    categories: Array<CategoryBase>;
+    categories: Array<CategoryDraft>;
 };
 
 /**
@@ -526,7 +595,7 @@ export type AssignTags = {
     /**
      * Tags
      */
-    tags: Array<TagBase>;
+    tags: Array<TagDraft>;
 };
 
 /**
@@ -586,6 +655,10 @@ export type BodyCreateRecipeWithAiApiRecipesCreateAiPost = {
      * Images
      */
     images?: Array<Blob | File>;
+    /**
+     * Documents
+     */
+    documents?: Array<Blob | File>;
 };
 
 /**
@@ -612,6 +685,10 @@ export type BodyCreateRecipeWithAiStreamApiRecipesCreateAiStreamPost = {
      * Images
      */
     images?: Array<Blob | File>;
+    /**
+     * Documents
+     */
+    documents?: Array<Blob | File>;
 };
 
 /**
@@ -738,59 +815,45 @@ export type BodyUploadRecipeAssetApiRecipesSlugAssetsPost = {
 };
 
 /**
- * CategoryBase
+ * CategoryCreate
  */
-export type CategoryBase = {
+export type CategoryCreate = {
     /**
      * Name
      */
     name: string;
+};
+
+/**
+ * CategoryDraft
+ */
+export type CategoryDraft = {
     /**
      * Id
      */
-    id: string;
+    id?: string | null;
     /**
      * Groupid
      */
     groupId?: string | null;
     /**
-     * Slug
-     */
-    slug: string;
-};
-
-/**
- * CategoryIn
- */
-export type CategoryIn = {
-    /**
      * Name
      */
     name: string;
-};
-
-/**
- * CategoryMerge
- */
-export type CategoryMerge = {
     /**
-     * Fromid
+     * Slug
      */
-    fromId: string;
+    slug?: string | null;
     /**
-     * Toid
+     * Recipecount
      */
-    toId: string;
+    recipeCount?: number;
 };
 
 /**
  * CategoryOut
  */
 export type CategoryOut = {
-    /**
-     * Name
-     */
-    name: string;
     /**
      * Id
      */
@@ -800,31 +863,81 @@ export type CategoryOut = {
      */
     groupId: string;
     /**
+     * Name
+     */
+    name: string;
+    /**
      * Slug
      */
     slug: string;
     /**
      * Recipecount
      */
-    recipeCount?: number;
+    recipeCount: number;
 };
 
 /**
- * CategorySummary
+ * CategoryPagination
  */
-export type CategorySummary = {
+export type CategoryPagination = {
+    /**
+     * Page
+     */
+    page: number;
+    /**
+     * Per Page
+     */
+    per_page: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Total Pages
+     */
+    total_pages: number;
+    /**
+     * Items
+     */
+    items: Array<CategoryOut>;
+    /**
+     * Next
+     */
+    next: string | null;
+    /**
+     * Previous
+     */
+    previous: string | null;
+};
+
+/**
+ * CategoryWithRecipes
+ */
+export type CategoryWithRecipes = {
     /**
      * Id
      */
     id: string;
     /**
-     * Slug
+     * Groupid
      */
-    slug: string;
+    groupId: string;
     /**
      * Name
      */
     name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Recipecount
+     */
+    recipeCount: number;
+    /**
+     * Recipes
+     */
+    recipes: Array<RecipeSummary>;
 };
 
 /**
@@ -884,57 +997,9 @@ export type CheckAppConfig = {
 };
 
 /**
- * CookBookPagination
+ * CookBookCreate
  */
-export type CookBookPagination = {
-    /**
-     * Page
-     */
-    page?: number;
-    /**
-     * Per Page
-     */
-    per_page?: number;
-    /**
-     * Total
-     */
-    total?: number;
-    /**
-     * Total Pages
-     */
-    total_pages?: number;
-    /**
-     * Items
-     */
-    items: Array<ReadCookBook>;
-    /**
-     * Next
-     */
-    next?: string | null;
-    /**
-     * Previous
-     */
-    previous?: string | null;
-};
-
-/**
- * CookbookHousehold
- */
-export type CookbookHousehold = {
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Name
-     */
-    name: string;
-};
-
-/**
- * CreateCookBook
- */
-export type CreateCookBook = {
+export type CookBookCreate = {
     /**
      * Name
      */
@@ -962,323 +1027,137 @@ export type CreateCookBook = {
 };
 
 /**
- * CreateGroupRecipeAction
+ * CookBookOut
  */
-export type CreateGroupRecipeAction = {
-    actionType: GroupRecipeActionType;
-    /**
-     * Title
-     */
-    title: string;
-    /**
-     * Url
-     */
-    url: string;
-};
-
-/**
- * CreateIngredientFood
- */
-export type CreateIngredientFood = {
-    /**
-     * Id
-     */
-    id?: string | null;
+export type CookBookOut = {
     /**
      * Name
      */
     name: string;
-    /**
-     * Pluralname
-     */
-    pluralName?: string | null;
     /**
      * Description
      */
-    description?: string;
+    description: string;
     /**
-     * Extras
+     * Slug
      */
-    extras?: {
-        [key: string]: unknown;
-    } | null;
+    slug: string | null;
     /**
-     * Labelid
+     * Position
      */
-    labelId?: string | null;
+    position: number;
     /**
-     * Aliases
+     * Public
      */
-    aliases?: Array<CreateIngredientFoodAlias>;
+    public: boolean;
     /**
-     * Substitutions
+     * Queryfilterstring
      */
-    substitutions?: Array<CreateIngredientFoodSubstitution>;
-    /**
-     * Householdswithingredientfood
-     */
-    householdsWithIngredientFood?: Array<string>;
-};
-
-/**
- * CreateIngredientFoodAlias
- */
-export type CreateIngredientFoodAlias = {
-    /**
-     * Name
-     */
-    name: string;
-};
-
-/**
- * CreateIngredientFoodSubstitution
- */
-export type CreateIngredientFoodSubstitution = {
-    /**
-     * Substitutefoodid
-     */
-    substituteFoodId?: string | null;
-    /**
-     * Note
-     */
-    note?: string | null;
-};
-
-/**
- * CreateIngredientUnit
- */
-export type CreateIngredientUnit = {
-    /**
-     * Id
-     */
-    id?: string | null;
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Pluralname
-     */
-    pluralName?: string | null;
-    /**
-     * Description
-     */
-    description?: string;
-    /**
-     * Extras
-     */
-    extras?: {
-        [key: string]: unknown;
-    } | null;
-    /**
-     * Fraction
-     */
-    fraction?: boolean;
-    /**
-     * Abbreviation
-     */
-    abbreviation?: string;
-    /**
-     * Pluralabbreviation
-     */
-    pluralAbbreviation?: string | null;
-    /**
-     * Useabbreviation
-     */
-    useAbbreviation?: boolean;
-    /**
-     * Aliases
-     */
-    aliases?: Array<CreateIngredientUnitAlias>;
-    /**
-     * Standardquantity
-     */
-    standardQuantity?: number | null;
-    /**
-     * Standardunit
-     */
-    standardUnit?: string | null;
-};
-
-/**
- * CreateIngredientUnitAlias
- */
-export type CreateIngredientUnitAlias = {
-    /**
-     * Name
-     */
-    name: string;
-};
-
-/**
- * CreateInviteToken
- */
-export type CreateInviteToken = {
-    /**
-     * Uses
-     */
-    uses: number;
+    queryFilterString: string;
     /**
      * Groupid
      */
-    groupId?: string | null;
+    groupId: string;
     /**
      * Householdid
      */
-    householdId?: string | null;
+    householdId: string;
+    /**
+     * Id
+     */
+    id: string;
+    queryFilter: QueryFilterJson;
+    household: CookbookHousehold | null;
 };
 
 /**
- * CreatePlanEntry
+ * CookBookPagination
  */
-export type CreatePlanEntry = {
+export type CookBookPagination = {
     /**
-     * Date
+     * Page
      */
-    date: string;
-    entryType?: PlanEntryType;
+    page: number;
     /**
-     * Title
+     * Per Page
      */
-    title?: string;
+    per_page: number;
     /**
-     * Text
+     * Total
      */
-    text?: string;
+    total: number;
     /**
-     * Recipeid
+     * Total Pages
      */
-    recipeId?: string | null;
+    total_pages: number;
     /**
-     * Recipescale
+     * Items
      */
-    recipeScale?: number;
+    items: Array<CookBookOut>;
+    /**
+     * Next
+     */
+    next: string | null;
+    /**
+     * Previous
+     */
+    previous: string | null;
 };
 
 /**
- * CreateRandomEntry
+ * CookBookUpdate
  */
-export type CreateRandomEntry = {
-    /**
-     * Date
-     */
-    date: string;
-    entryType?: PlanEntryType;
-};
-
-/**
- * CreateRecipe
- */
-export type CreateRecipe = {
+export type CookBookUpdate = {
     /**
      * Name
      */
     name: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Slug
+     */
+    slug?: string | null;
+    /**
+     * Position
+     */
+    position?: number;
+    /**
+     * Public
+     */
+    public?: boolean;
+    /**
+     * Queryfilterstring
+     */
+    queryFilterString?: string;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Householdid
+     */
+    householdId: string;
+    /**
+     * Id
+     */
+    id: string;
 };
 
 /**
- * CreateRecipeBulk
+ * CookbookHousehold
  */
-export type CreateRecipeBulk = {
+export type CookbookHousehold = {
     /**
-     * Url
+     * Id
      */
-    url: string;
-    /**
-     * Categories
-     */
-    categories?: Array<RecipeCategory> | null;
-    /**
-     * Tags
-     */
-    tags?: Array<RecipeTag> | null;
-};
-
-/**
- * CreateRecipeByUrlBulk
- */
-export type CreateRecipeByUrlBulk = {
-    /**
-     * Imports
-     */
-    imports: Array<CreateRecipeBulk>;
-};
-
-/**
- * CreateUserRegistration
- */
-export type CreateUserRegistration = {
-    /**
-     * Group
-     */
-    group?: string | null;
-    /**
-     * Household
-     */
-    household?: string | null;
-    /**
-     * Grouptoken
-     */
-    groupToken?: string | null;
-    /**
-     * Email
-     */
-    email: string;
-    /**
-     * Username
-     */
-    username: string;
-    /**
-     * Fullname
-     */
-    fullName: string;
-    /**
-     * Password
-     */
-    password: string;
-    /**
-     * Passwordconfirm
-     */
-    passwordConfirm: string;
-    /**
-     * Advanced
-     */
-    advanced?: boolean;
-    /**
-     * Private
-     */
-    private?: boolean;
-    /**
-     * Seeddata
-     */
-    seedData?: boolean;
-    /**
-     * Locale
-     */
-    locale?: string;
-};
-
-/**
- * CreateWebhook
- */
-export type CreateWebhook = {
-    /**
-     * Enabled
-     */
-    enabled?: boolean;
+    id: string;
     /**
      * Name
      */
-    name?: string;
-    /**
-     * Url
-     */
-    url?: string;
-    webhookType?: WebhookType;
-    /**
-     * Scheduledtime
-     */
-    scheduledTime: string;
+    name: string;
 };
 
 /**
@@ -1316,20 +1195,6 @@ export type DeleteTokenResponse = {
 };
 
 /**
- * EmailInitationResponse
- */
-export type EmailInitationResponse = {
-    /**
-     * Success
-     */
-    success: boolean;
-    /**
-     * Error
-     */
-    error?: string | null;
-};
-
-/**
  * EmailInvitation
  */
 export type EmailInvitation = {
@@ -1341,6 +1206,20 @@ export type EmailInvitation = {
      * Token
      */
     token: string;
+};
+
+/**
+ * EmailInvitationResponse
+ */
+export type EmailInvitationResponse = {
+    /**
+     * Success
+     */
+    success: boolean;
+    /**
+     * Error
+     */
+    error?: string | null;
 };
 
 /**
@@ -1439,7 +1318,7 @@ export type GroupAdminUpdate = {
      * Name
      */
     name: string;
-    preferences?: UpdateGroupPreferences | null;
+    preferences?: GroupPreferencesUpdate | null;
     aiProviderSettings?: AiProviderSettingsUpdate | null;
 };
 
@@ -1625,111 +1504,111 @@ export type GroupEventNotifierOptionsOut = {
     /**
      * Testmessage
      */
-    testMessage?: boolean;
+    testMessage: boolean;
     /**
      * Webhooktask
      */
-    webhookTask?: boolean;
+    webhookTask: boolean;
     /**
      * Recipecreated
      */
-    recipeCreated?: boolean;
+    recipeCreated: boolean;
     /**
      * Recipeupdated
      */
-    recipeUpdated?: boolean;
+    recipeUpdated: boolean;
     /**
      * Recipedeleted
      */
-    recipeDeleted?: boolean;
+    recipeDeleted: boolean;
     /**
      * Usersignup
      */
-    userSignup?: boolean;
+    userSignup: boolean;
     /**
      * Datamigrations
      */
-    dataMigrations?: boolean;
+    dataMigrations: boolean;
     /**
      * Dataexport
      */
-    dataExport?: boolean;
+    dataExport: boolean;
     /**
      * Dataimport
      */
-    dataImport?: boolean;
+    dataImport: boolean;
     /**
      * Mealplanentrycreated
      */
-    mealplanEntryCreated?: boolean;
+    mealplanEntryCreated: boolean;
     /**
      * Mealplanentryupdated
      */
-    mealplanEntryUpdated?: boolean;
+    mealplanEntryUpdated: boolean;
     /**
      * Mealplanentrydeleted
      */
-    mealplanEntryDeleted?: boolean;
+    mealplanEntryDeleted: boolean;
     /**
      * Shoppinglistcreated
      */
-    shoppingListCreated?: boolean;
+    shoppingListCreated: boolean;
     /**
      * Shoppinglistupdated
      */
-    shoppingListUpdated?: boolean;
+    shoppingListUpdated: boolean;
     /**
      * Shoppinglistdeleted
      */
-    shoppingListDeleted?: boolean;
+    shoppingListDeleted: boolean;
     /**
      * Cookbookcreated
      */
-    cookbookCreated?: boolean;
+    cookbookCreated: boolean;
     /**
      * Cookbookupdated
      */
-    cookbookUpdated?: boolean;
+    cookbookUpdated: boolean;
     /**
      * Cookbookdeleted
      */
-    cookbookDeleted?: boolean;
+    cookbookDeleted: boolean;
     /**
      * Tagcreated
      */
-    tagCreated?: boolean;
+    tagCreated: boolean;
     /**
      * Tagupdated
      */
-    tagUpdated?: boolean;
+    tagUpdated: boolean;
     /**
      * Tagdeleted
      */
-    tagDeleted?: boolean;
+    tagDeleted: boolean;
     /**
      * Categorycreated
      */
-    categoryCreated?: boolean;
+    categoryCreated: boolean;
     /**
      * Categoryupdated
      */
-    categoryUpdated?: boolean;
+    categoryUpdated: boolean;
     /**
      * Categorydeleted
      */
-    categoryDeleted?: boolean;
+    categoryDeleted: boolean;
     /**
      * Labelcreated
      */
-    labelCreated?: boolean;
+    labelCreated: boolean;
     /**
      * Labelupdated
      */
-    labelUpdated?: boolean;
+    labelUpdated: boolean;
     /**
      * Labeldeleted
      */
-    labelDeleted?: boolean;
+    labelDeleted: boolean;
     /**
      * Id
      */
@@ -1801,19 +1680,19 @@ export type GroupEventPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
@@ -1821,11 +1700,11 @@ export type GroupEventPagination = {
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -1843,9 +1722,9 @@ export type GroupHouseholdSummary = {
 };
 
 /**
- * GroupInDB
+ * GroupOut
  */
-export type GroupInDb = {
+export type GroupOut = {
     /**
      * Name
      */
@@ -1861,21 +1740,21 @@ export type GroupInDb = {
     /**
      * Categories
      */
-    categories?: Array<CategoryBase> | null;
+    categories: Array<CategoryOut> | null;
     /**
      * Webhooks
      */
-    webhooks?: Array<ReadWebhook>;
+    webhooks: Array<WebhookOut>;
     /**
      * Households
      */
-    households?: Array<GroupHouseholdSummary> | null;
+    households: Array<GroupHouseholdSummary> | null;
     /**
      * Users
      */
-    users?: Array<UserSummary> | null;
-    preferences?: ReadGroupPreferences | null;
-    aiProviderSettings?: AiProviderSettingsOut | null;
+    users: Array<UserSummary> | null;
+    preferences: GroupPreferencesOut | null;
+    aiProviderSettings: AiProviderSettingsOut | null;
 };
 
 /**
@@ -1885,31 +1764,82 @@ export type GroupPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<GroupInDb>;
+    items: Array<GroupOut>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
+};
+
+/**
+ * GroupPreferencesOut
+ */
+export type GroupPreferencesOut = {
+    /**
+     * Privategroup
+     */
+    privateGroup: boolean;
+    /**
+     * Showannouncements
+     */
+    showAnnouncements: boolean;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * GroupPreferencesUpdate
+ */
+export type GroupPreferencesUpdate = {
+    /**
+     * Privategroup
+     */
+    privateGroup?: boolean;
+    /**
+     * Showannouncements
+     */
+    showAnnouncements?: boolean;
+};
+
+/**
+ * GroupRecipeActionCreate
+ */
+export type GroupRecipeActionCreate = {
+    actionType: GroupRecipeActionType;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Url
+     */
+    url: string;
 };
 
 /**
@@ -1946,19 +1876,19 @@ export type GroupRecipeActionPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
@@ -1966,11 +1896,34 @@ export type GroupRecipeActionPagination = {
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
+};
+
+/**
+ * GroupRecipeActionSave
+ */
+export type GroupRecipeActionSave = {
+    actionType: GroupRecipeActionType;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Householdid
+     */
+    householdId: string;
 };
 
 /**
@@ -2016,8 +1969,8 @@ export type GroupSummary = {
      * Slug
      */
     slug: string;
-    preferences?: ReadGroupPreferences | null;
-    aiProviderSettings?: AiProviderSettingsOut | null;
+    preferences: GroupPreferencesOut | null;
+    aiProviderSettings: AiProviderSettingsOut | null;
 };
 
 /**
@@ -2028,6 +1981,25 @@ export type HttpValidationError = {
      * Detail
      */
     detail?: Array<ValidationError>;
+};
+
+/**
+ * HouseholdAdminUpdate
+ */
+export type HouseholdAdminUpdate = {
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Id
+     */
+    id: string;
+    preferences?: HouseholdPreferencesUpdate | null;
 };
 
 /**
@@ -2045,9 +2017,9 @@ export type HouseholdCreate = {
 };
 
 /**
- * HouseholdInDB
+ * HouseholdOut
  */
-export type HouseholdInDb = {
+export type HouseholdOut = {
     /**
      * Groupid
      */
@@ -2064,7 +2036,7 @@ export type HouseholdInDb = {
      * Slug
      */
     slug: string;
-    preferences?: ReadHouseholdPreferences | null;
+    preferences: HouseholdPreferencesOut | null;
     /**
      * Group
      */
@@ -2072,11 +2044,11 @@ export type HouseholdInDb = {
     /**
      * Users
      */
-    users?: Array<HouseholdUserSummary> | null;
+    users: Array<HouseholdUserSummary> | null;
     /**
      * Webhooks
      */
-    webhooks?: Array<ReadWebhook>;
+    webhooks: Array<WebhookOut>;
 };
 
 /**
@@ -2086,31 +2058,119 @@ export type HouseholdPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<HouseholdInDb>;
+    items: Array<HouseholdOut>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
+};
+
+/**
+ * HouseholdPreferencesOut
+ */
+export type HouseholdPreferencesOut = {
+    /**
+     * Privatehousehold
+     */
+    privateHousehold: boolean;
+    /**
+     * Showannouncements
+     */
+    showAnnouncements: boolean;
+    /**
+     * Lockrecipeeditsfromotherhouseholds
+     */
+    lockRecipeEditsFromOtherHouseholds: boolean;
+    /**
+     * Firstdayofweek
+     */
+    firstDayOfWeek: number;
+    /**
+     * Recipepublic
+     */
+    recipePublic: boolean;
+    /**
+     * Recipeshownutrition
+     */
+    recipeShowNutrition: boolean;
+    /**
+     * Recipeshowassets
+     */
+    recipeShowAssets: boolean;
+    /**
+     * Recipelandscapeview
+     */
+    recipeLandscapeView: boolean;
+    /**
+     * Recipedisablecomments
+     */
+    recipeDisableComments: boolean;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * HouseholdPreferencesUpdate
+ */
+export type HouseholdPreferencesUpdate = {
+    /**
+     * Privatehousehold
+     */
+    privateHousehold?: boolean;
+    /**
+     * Showannouncements
+     */
+    showAnnouncements?: boolean;
+    /**
+     * Lockrecipeeditsfromotherhouseholds
+     */
+    lockRecipeEditsFromOtherHouseholds?: boolean;
+    /**
+     * Firstdayofweek
+     */
+    firstDayOfWeek?: number;
+    /**
+     * Recipepublic
+     */
+    recipePublic?: boolean;
+    /**
+     * Recipeshownutrition
+     */
+    recipeShowNutrition?: boolean;
+    /**
+     * Recipeshowassets
+     */
+    recipeShowAssets?: boolean;
+    /**
+     * Recipelandscapeview
+     */
+    recipeLandscapeView?: boolean;
+    /**
+     * Recipedisablecomments
+     */
+    recipeDisableComments?: boolean;
 };
 
 /**
@@ -2120,7 +2180,7 @@ export type HouseholdRecipeSummary = {
     /**
      * Lastmade
      */
-    lastMade?: string | null;
+    lastMade: string | null;
     /**
      * Recipeid
      */
@@ -2173,7 +2233,7 @@ export type HouseholdSummary = {
      * Slug
      */
     slug: string;
-    preferences?: ReadHouseholdPreferences | null;
+    preferences: HouseholdPreferencesOut | null;
 };
 
 /**
@@ -2226,9 +2286,87 @@ export type IngredientConfidence = {
 };
 
 /**
- * IngredientFood
+ * IngredientFoodAlias
  */
-export type IngredientFoodInput = {
+export type IngredientFoodAlias = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * IngredientFoodAliasCreate
+ */
+export type IngredientFoodAliasCreate = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * IngredientFoodCreate
+ */
+export type IngredientFoodCreate = {
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Pluralname
+     */
+    pluralName?: string | null;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Extras
+     */
+    extras?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Labelid
+     */
+    labelId?: string | null;
+    /**
+     * Aliases
+     */
+    aliases?: Array<IngredientFoodAliasCreate>;
+    /**
+     * Substitutions
+     */
+    substitutions?: Array<IngredientFoodSubstitutionCreate>;
+    /**
+     * Householdswithingredientfood
+     */
+    householdsWithIngredientFood?: Array<string>;
+};
+
+/**
+ * IngredientFoodMerge
+ */
+export type IngredientFoodMerge = {
+    /**
+     * Fromfood
+     */
+    fromFood: string;
+    /**
+     * Tofood
+     */
+    toFood: string;
+};
+
+/**
+ * IngredientFoodOut
+ */
+export type IngredientFoodOutInput = {
     /**
      * Id
      */
@@ -2262,12 +2400,12 @@ export type IngredientFoodInput = {
     /**
      * Substitutions
      */
-    substitutions?: Array<IngredientFoodSubstitution>;
+    substitutions?: Array<IngredientFoodSubstitutionInput>;
     /**
      * Householdswithingredientfood
      */
     householdsWithIngredientFood?: Array<string>;
-    label?: MultiPurposeLabelSummary | null;
+    label?: MultiPurposeLabelSummaryInput | null;
     /**
      * Recipecount
      */
@@ -2283,9 +2421,9 @@ export type IngredientFoodInput = {
 };
 
 /**
- * IngredientFood
+ * IngredientFoodOut
  */
-export type IngredientFoodOutput = {
+export type IngredientFoodOutOutput = {
     /**
      * Id
      */
@@ -2297,56 +2435,46 @@ export type IngredientFoodOutput = {
     /**
      * Pluralname
      */
-    pluralName?: string | null;
+    pluralName: string | null;
     /**
      * Description
      */
-    description?: string;
+    description: string;
     /**
      * Extras
      */
-    extras?: {
+    extras: {
         [key: string]: unknown;
     } | null;
     /**
      * Labelid
      */
-    labelId?: string | null;
+    labelId: string | null;
     /**
      * Aliases
      */
-    aliases?: Array<IngredientFoodAlias>;
+    aliases: Array<IngredientFoodAlias>;
     /**
      * Substitutions
      */
-    substitutions?: Array<IngredientFoodSubstitution>;
+    substitutions: Array<IngredientFoodSubstitutionOutput>;
     /**
      * Householdswithingredientfood
      */
-    householdsWithIngredientFood?: Array<string>;
-    label?: MultiPurposeLabelSummary | null;
+    householdsWithIngredientFood: Array<string>;
+    label: MultiPurposeLabelSummaryOutput | null;
     /**
      * Recipecount
      */
-    recipeCount?: number;
+    recipeCount: number;
     /**
      * Createdat
      */
-    createdAt?: string | null;
+    createdAt: string | null;
     /**
      * Updatedat
      */
-    updatedAt?: string | null;
-};
-
-/**
- * IngredientFoodAlias
- */
-export type IngredientFoodAlias = {
-    /**
-     * Name
-     */
-    name: string;
+    updatedAt: string | null;
 };
 
 /**
@@ -2356,37 +2484,37 @@ export type IngredientFoodPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<IngredientFoodOutput>;
+    items: Array<IngredientFoodOutOutput>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
  * IngredientFoodSubstitution
  */
-export type IngredientFoodSubstitution = {
+export type IngredientFoodSubstitutionInput = {
     /**
      * Substitutefoodid
      */
@@ -2395,7 +2523,36 @@ export type IngredientFoodSubstitution = {
      * Note
      */
     note?: string | null;
-    substituteFood?: IngredientFoodSummary | null;
+    substituteFood?: IngredientFoodSummaryInput | null;
+};
+
+/**
+ * IngredientFoodSubstitution
+ */
+export type IngredientFoodSubstitutionOutput = {
+    /**
+     * Substitutefoodid
+     */
+    substituteFoodId?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    substituteFood?: IngredientFoodSummaryOutput | null;
+};
+
+/**
+ * IngredientFoodSubstitutionCreate
+ */
+export type IngredientFoodSubstitutionCreate = {
+    /**
+     * Substitutefoodid
+     */
+    substituteFoodId?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
 };
 
 /**
@@ -2403,11 +2560,11 @@ export type IngredientFoodSubstitution = {
  *
  * A trimmed projection of a food, with nothing on it that can recurse.
  *
- * Substitutions reference this rather than the full IngredientFood, which would make
+ * Substitutions reference this rather than the full IngredientFoodOut, which would make
  * Pydantic walk food -> substitutions -> food forever and generate an equally circular
  * TypeScript type.
  */
-export type IngredientFoodSummary = {
+export type IngredientFoodSummaryInput = {
     /**
      * Id
      */
@@ -2420,6 +2577,30 @@ export type IngredientFoodSummary = {
      * Pluralname
      */
     pluralName?: string | null;
+};
+
+/**
+ * IngredientFoodSummary
+ *
+ * A trimmed projection of a food, with nothing on it that can recurse.
+ *
+ * Substitutions reference this rather than the full IngredientFoodOut, which would make
+ * Pydantic walk food -> substitutions -> food forever and generate an equally circular
+ * TypeScript type.
+ */
+export type IngredientFoodSummaryOutput = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Pluralname
+     */
+    pluralName: string | null;
 };
 
 /**
@@ -2446,9 +2627,99 @@ export type IngredientRequest = {
 };
 
 /**
- * IngredientUnit
+ * IngredientUnitAlias
  */
-export type IngredientUnitInput = {
+export type IngredientUnitAlias = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * IngredientUnitAliasCreate
+ */
+export type IngredientUnitAliasCreate = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * IngredientUnitCreate
+ */
+export type IngredientUnitCreate = {
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Pluralname
+     */
+    pluralName?: string | null;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Extras
+     */
+    extras?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Fraction
+     */
+    fraction?: boolean;
+    /**
+     * Abbreviation
+     */
+    abbreviation?: string;
+    /**
+     * Pluralabbreviation
+     */
+    pluralAbbreviation?: string | null;
+    /**
+     * Useabbreviation
+     */
+    useAbbreviation?: boolean;
+    /**
+     * Aliases
+     */
+    aliases?: Array<IngredientUnitAliasCreate>;
+    /**
+     * Standardquantity
+     */
+    standardQuantity?: number | null;
+    /**
+     * Standardunit
+     */
+    standardUnit?: string | null;
+};
+
+/**
+ * IngredientUnitMerge
+ */
+export type IngredientUnitMerge = {
+    /**
+     * Fromunit
+     */
+    fromUnit: string;
+    /**
+     * Tounit
+     */
+    toUnit: string;
+};
+
+/**
+ * IngredientUnitOut
+ */
+export type IngredientUnitOutInput = {
     /**
      * Id
      */
@@ -2510,9 +2781,9 @@ export type IngredientUnitInput = {
 };
 
 /**
- * IngredientUnit
+ * IngredientUnitOut
  */
-export type IngredientUnitOutput = {
+export type IngredientUnitOutOutput = {
     /**
      * Id
      */
@@ -2524,63 +2795,53 @@ export type IngredientUnitOutput = {
     /**
      * Pluralname
      */
-    pluralName?: string | null;
+    pluralName: string | null;
     /**
      * Description
      */
-    description?: string;
+    description: string;
     /**
      * Extras
      */
-    extras?: {
+    extras: {
         [key: string]: unknown;
     } | null;
     /**
      * Fraction
      */
-    fraction?: boolean;
+    fraction: boolean;
     /**
      * Abbreviation
      */
-    abbreviation?: string;
+    abbreviation: string;
     /**
      * Pluralabbreviation
      */
-    pluralAbbreviation?: string | null;
+    pluralAbbreviation: string | null;
     /**
      * Useabbreviation
      */
-    useAbbreviation?: boolean;
+    useAbbreviation: boolean;
     /**
      * Aliases
      */
-    aliases?: Array<IngredientUnitAlias>;
+    aliases: Array<IngredientUnitAlias>;
     /**
      * Standardquantity
      */
-    standardQuantity?: number | null;
+    standardQuantity: number | null;
     /**
      * Standardunit
      */
-    standardUnit?: string | null;
+    standardUnit: string | null;
     /**
      * Createdat
      */
-    createdAt?: string | null;
+    createdAt: string | null;
     /**
      * Updatedat
      */
-    updatedAt?: string | null;
-};
-
-/**
- * IngredientUnitAlias
- */
-export type IngredientUnitAlias = {
-    /**
-     * Name
-     */
-    name: string;
+    updatedAt: string | null;
 };
 
 /**
@@ -2590,31 +2851,31 @@ export type IngredientUnitPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<IngredientUnitOutput>;
+    items: Array<IngredientUnitOutOutput>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -2626,6 +2887,46 @@ export type IngredientsRequest = {
      * Ingredients
      */
     ingredients: Array<string>;
+};
+
+/**
+ * InviteTokenCreate
+ */
+export type InviteTokenCreate = {
+    /**
+     * Uses
+     */
+    uses: number;
+    /**
+     * Groupid
+     */
+    groupId?: string | null;
+    /**
+     * Householdid
+     */
+    householdId?: string | null;
+};
+
+/**
+ * InviteTokenOut
+ */
+export type InviteTokenOut = {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Usesleft
+     */
+    usesLeft: number;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Householdid
+     */
+    householdId: string;
 };
 
 /**
@@ -2650,7 +2951,7 @@ export type LongLiveTokenCreateResponse = {
     /**
      * Createdat
      */
-    createdAt?: string | null;
+    createdAt: string | null;
     /**
      * Token
      */
@@ -2674,7 +2975,7 @@ export type LongLiveTokenIn = {
 /**
  * LongLiveTokenOut
  */
-export type LongLiveTokenOut = {
+export type LongLiveTokenOutInput = {
     /**
      * Name
      */
@@ -2687,6 +2988,24 @@ export type LongLiveTokenOut = {
      * Createdat
      */
     createdAt?: string | null;
+};
+
+/**
+ * LongLiveTokenOut
+ */
+export type LongLiveTokenOutOutput = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Createdat
+     */
+    createdAt: string | null;
 };
 
 /**
@@ -2734,31 +3053,17 @@ export type MaintenanceSummary = {
 };
 
 /**
- * MergeFood
+ * MealPlanICalTokenOut
  */
-export type MergeFood = {
+export type MealPlanICalTokenOut = {
     /**
-     * Fromfood
+     * Householdid
      */
-    fromFood: string;
+    householdId: string;
     /**
-     * Tofood
+     * Mealplanicaltoken
      */
-    toFood: string;
-};
-
-/**
- * MergeUnit
- */
-export type MergeUnit = {
-    /**
-     * Fromunit
-     */
-    fromUnit: string;
-    /**
-     * Tounit
-     */
-    toUnit: string;
+    mealplanIcalToken: string | null;
 };
 
 /**
@@ -2800,7 +3105,7 @@ export type MultiPurposeLabelOut = {
     /**
      * Color
      */
-    color?: string;
+    color: string;
     /**
      * Groupid
      */
@@ -2818,37 +3123,37 @@ export type MultiPurposeLabelPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<MultiPurposeLabelSummary>;
+    items: Array<MultiPurposeLabelSummaryOutput>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
  * MultiPurposeLabelSummary
  */
-export type MultiPurposeLabelSummary = {
+export type MultiPurposeLabelSummaryInput = {
     /**
      * Name
      */
@@ -2857,6 +3162,28 @@ export type MultiPurposeLabelSummary = {
      * Color
      */
     color?: string;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
+ * MultiPurposeLabelSummary
+ */
+export type MultiPurposeLabelSummaryOutput = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Color
+     */
+    color: string;
     /**
      * Groupid
      */
@@ -3004,25 +3331,109 @@ export type OrderByNullPosition = 'first' | 'last';
 export type OrderDirection = 'asc' | 'desc';
 
 /**
+ * OrganizerMerge
+ *
+ * Moves every recipe from one organizer to another, then deletes the first one.
+ */
+export type OrganizerMerge = {
+    /**
+     * Fromid
+     */
+    fromId: string;
+    /**
+     * Toid
+     */
+    toId: string;
+};
+
+/**
+ * PaginationBase[CategoryOut]
+ */
+export type PaginationBaseCategoryOut = {
+    /**
+     * Page
+     */
+    page: number;
+    /**
+     * Per Page
+     */
+    per_page: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Total Pages
+     */
+    total_pages: number;
+    /**
+     * Items
+     */
+    items: Array<CategoryOut>;
+    /**
+     * Next
+     */
+    next: string | null;
+    /**
+     * Previous
+     */
+    previous: string | null;
+};
+
+/**
+ * PaginationBase[CookBookOut]
+ */
+export type PaginationBaseCookBookOut = {
+    /**
+     * Page
+     */
+    page: number;
+    /**
+     * Per Page
+     */
+    per_page: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Total Pages
+     */
+    total_pages: number;
+    /**
+     * Items
+     */
+    items: Array<CookBookOut>;
+    /**
+     * Next
+     */
+    next: string | null;
+    /**
+     * Previous
+     */
+    previous: string | null;
+};
+
+/**
  * PaginationBase[HouseholdSummary]
  */
 export type PaginationBaseHouseholdSummary = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
@@ -3030,113 +3441,79 @@ export type PaginationBaseHouseholdSummary = {
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
- * PaginationBase[IngredientFood]
+ * PaginationBase[IngredientFoodOut]
  */
-export type PaginationBaseIngredientFood = {
+export type PaginationBaseIngredientFoodOut = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<IngredientFoodOutput>;
+    items: Array<IngredientFoodOutOutput>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
- * PaginationBase[ReadCookBook]
+ * PaginationBase[MultiPurposeLabelSummary]
  */
-export type PaginationBaseReadCookBook = {
+export type PaginationBaseMultiPurposeLabelSummary = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<ReadCookBook>;
+    items: Array<MultiPurposeLabelSummaryOutput>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
-};
-
-/**
- * PaginationBase[RecipeCategory]
- */
-export type PaginationBaseRecipeCategory = {
-    /**
-     * Page
-     */
-    page?: number;
-    /**
-     * Per Page
-     */
-    per_page?: number;
-    /**
-     * Total
-     */
-    total?: number;
-    /**
-     * Total Pages
-     */
-    total_pages?: number;
-    /**
-     * Items
-     */
-    items: Array<RecipeCategory>;
-    /**
-     * Next
-     */
-    next?: string | null;
-    /**
-     * Previous
-     */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -3146,19 +3523,19 @@ export type PaginationBaseRecipeSummary = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
@@ -3166,79 +3543,79 @@ export type PaginationBaseRecipeSummary = {
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
- * PaginationBase[RecipeTag]
+ * PaginationBase[TagOut]
  */
-export type PaginationBaseRecipeTag = {
+export type PaginationBaseTagOut = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<RecipeTag>;
+    items: Array<TagOut>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
- * PaginationBase[RecipeTool]
+ * PaginationBase[ToolOut]
  */
-export type PaginationBaseRecipeTool = {
+export type PaginationBaseToolOut = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<RecipeTool>;
+    items: Array<ToolOut>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -3248,31 +3625,31 @@ export type PaginationBaseUserOut = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<UserOut>;
+    items: Array<UserOutOutput>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -3282,19 +3659,19 @@ export type PaginationBaseUserSummary = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
@@ -3302,11 +3679,11 @@ export type PaginationBaseUserSummary = {
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -3332,43 +3709,191 @@ export type PasswordResetToken = {
 };
 
 /**
+ * PlanEntryCreate
+ */
+export type PlanEntryCreate = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Enddate
+     */
+    endDate?: string | null;
+    entryType?: PlanEntryType;
+    /**
+     * Title
+     */
+    title?: string;
+    /**
+     * Text
+     */
+    text?: string;
+    /**
+     * Recipeid
+     */
+    recipeId?: string | null;
+    /**
+     * Recipescale
+     */
+    recipeScale?: number;
+};
+
+/**
+ * PlanEntryOut
+ */
+export type PlanEntryOut = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Enddate
+     */
+    endDate: string | null;
+    entryType: PlanEntryType;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Recipeid
+     */
+    recipeId: string | null;
+    /**
+     * Recipescale
+     */
+    recipeScale: number;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Userid
+     */
+    userId: string;
+    /**
+     * Householdid
+     */
+    householdId: string;
+    /**
+     * Position
+     */
+    position: number;
+    recipe: RecipeSummary | null;
+    /**
+     * Updatedat
+     */
+    updatedAt: string | null;
+};
+
+/**
  * PlanEntryPagination
  */
 export type PlanEntryPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<ReadPlanEntry>;
+    items: Array<PlanEntryOut>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
+};
+
+/**
+ * PlanEntryReorderUpdate
+ */
+export type PlanEntryReorderUpdate = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Enddate
+     */
+    endDate?: string | null;
+    /**
+     * Entryids
+     */
+    entryIds: Array<number>;
 };
 
 /**
  * PlanEntryType
  */
 export type PlanEntryType = 'breakfast' | 'lunch' | 'dinner' | 'side' | 'snack' | 'drink' | 'dessert';
+
+/**
+ * PlanEntryUpdate
+ */
+export type PlanEntryUpdate = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Enddate
+     */
+    endDate?: string | null;
+    entryType?: PlanEntryType;
+    /**
+     * Title
+     */
+    title?: string;
+    /**
+     * Text
+     */
+    text?: string;
+    /**
+     * Recipeid
+     */
+    recipeId?: string | null;
+    /**
+     * Recipescale
+     */
+    recipeScale?: number;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Userid
+     */
+    userId: string;
+};
 
 /**
  * PlanRulesCreate
@@ -3384,6 +3909,12 @@ export type PlanRulesCreate = {
 
 /**
  * PlanRulesDay
+ *
+ * The day a meal plan rule applies to, or the weekday of the meal plan entry rules are looked up for.
+ *
+ * On a rule, `unset` means the rule applies to all days. When looking up rules for an entry, `unset`
+ * means the entry isn't on a specific weekday (e.g. it spans a week), so only rules that apply to all
+ * days match it.
  */
 export type PlanRulesDay = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday' | 'unset';
 
@@ -3391,12 +3922,12 @@ export type PlanRulesDay = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'fr
  * PlanRulesOut
  */
 export type PlanRulesOut = {
-    day?: PlanRulesDay;
-    entryType?: PlanRulesType;
+    day: PlanRulesDay;
+    entryType: PlanRulesType;
     /**
      * Queryfilterstring
      */
-    queryFilterString?: string;
+    queryFilterString: string;
     /**
      * Groupid
      */
@@ -3409,7 +3940,7 @@ export type PlanRulesOut = {
      * Id
      */
     id: string;
-    queryFilter?: QueryFilterJson;
+    queryFilter: QueryFilterJson;
 };
 
 /**
@@ -3419,19 +3950,19 @@ export type PlanRulesPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
@@ -3439,11 +3970,11 @@ export type PlanRulesPagination = {
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -3489,514 +4020,18 @@ export type QueryFilterJsonPart = {
 };
 
 /**
- * ReadCookBook
+ * RandomPlanEntryCreate
  */
-export type ReadCookBook = {
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Description
-     */
-    description?: string;
-    /**
-     * Slug
-     */
-    slug?: string | null;
-    /**
-     * Position
-     */
-    position?: number;
-    /**
-     * Public
-     */
-    public?: boolean;
-    /**
-     * Queryfilterstring
-     */
-    queryFilterString?: string;
-    /**
-     * Groupid
-     */
-    groupId: string;
-    /**
-     * Householdid
-     */
-    householdId: string;
-    /**
-     * Id
-     */
-    id: string;
-    queryFilter?: QueryFilterJson;
-    household?: CookbookHousehold | null;
-};
-
-/**
- * ReadGroupPreferences
- */
-export type ReadGroupPreferences = {
-    /**
-     * Privategroup
-     */
-    privateGroup?: boolean;
-    /**
-     * Showannouncements
-     */
-    showAnnouncements?: boolean;
-    /**
-     * Groupid
-     */
-    groupId: string;
-    /**
-     * Id
-     */
-    id: string;
-};
-
-/**
- * ReadHouseholdPreferences
- */
-export type ReadHouseholdPreferences = {
-    /**
-     * Privatehousehold
-     */
-    privateHousehold?: boolean;
-    /**
-     * Showannouncements
-     */
-    showAnnouncements?: boolean;
-    /**
-     * Lockrecipeeditsfromotherhouseholds
-     */
-    lockRecipeEditsFromOtherHouseholds?: boolean;
-    /**
-     * Firstdayofweek
-     */
-    firstDayOfWeek?: number;
-    /**
-     * Recipepublic
-     */
-    recipePublic?: boolean;
-    /**
-     * Recipeshownutrition
-     */
-    recipeShowNutrition?: boolean;
-    /**
-     * Recipeshowassets
-     */
-    recipeShowAssets?: boolean;
-    /**
-     * Recipelandscapeview
-     */
-    recipeLandscapeView?: boolean;
-    /**
-     * Recipedisablecomments
-     */
-    recipeDisableComments?: boolean;
-    /**
-     * Id
-     */
-    id: string;
-};
-
-/**
- * ReadInviteToken
- */
-export type ReadInviteToken = {
-    /**
-     * Token
-     */
-    token: string;
-    /**
-     * Usesleft
-     */
-    usesLeft: number;
-    /**
-     * Groupid
-     */
-    groupId: string;
-    /**
-     * Householdid
-     */
-    householdId: string;
-};
-
-/**
- * ReadMealPlanICalToken
- */
-export type ReadMealPlanICalToken = {
-    /**
-     * Householdid
-     */
-    householdId: string;
-    /**
-     * Mealplanicaltoken
-     */
-    mealplanIcalToken?: string | null;
-};
-
-/**
- * ReadPlanEntry
- */
-export type ReadPlanEntry = {
+export type RandomPlanEntryCreate = {
     /**
      * Date
      */
     date: string;
+    /**
+     * Enddate
+     */
+    endDate?: string | null;
     entryType?: PlanEntryType;
-    /**
-     * Title
-     */
-    title?: string;
-    /**
-     * Text
-     */
-    text?: string;
-    /**
-     * Recipeid
-     */
-    recipeId?: string | null;
-    /**
-     * Recipescale
-     */
-    recipeScale?: number;
-    /**
-     * Id
-     */
-    id: number;
-    /**
-     * Groupid
-     */
-    groupId: string;
-    /**
-     * Userid
-     */
-    userId: string;
-    /**
-     * Householdid
-     */
-    householdId: string;
-    recipe?: RecipeSummary | null;
-};
-
-/**
- * ReadWebhook
- */
-export type ReadWebhook = {
-    /**
-     * Enabled
-     */
-    enabled?: boolean;
-    /**
-     * Name
-     */
-    name?: string;
-    /**
-     * Url
-     */
-    url?: string;
-    webhookType?: WebhookType;
-    /**
-     * Scheduledtime
-     */
-    scheduledTime: string;
-    /**
-     * Groupid
-     */
-    groupId: string;
-    /**
-     * Householdid
-     */
-    householdId: string;
-    /**
-     * Id
-     */
-    id: string;
-};
-
-/**
- * Recipe
- */
-export type RecipeInput = {
-    /**
-     * Id
-     */
-    id?: string | null;
-    /**
-     * Userid
-     */
-    userId?: string;
-    /**
-     * Householdid
-     */
-    householdId?: string;
-    /**
-     * Groupid
-     */
-    groupId?: string;
-    /**
-     * Name
-     */
-    name?: string | null;
-    /**
-     * Slug
-     */
-    slug?: string;
-    /**
-     * Image
-     */
-    image?: unknown | null;
-    /**
-     * Recipeservings
-     */
-    recipeServings?: number;
-    /**
-     * Recipeyieldquantity
-     */
-    recipeYieldQuantity?: number;
-    /**
-     * Recipeyield
-     */
-    recipeYield?: string | null;
-    /**
-     * Totaltime
-     */
-    totalTime?: string | null;
-    /**
-     * Preptime
-     */
-    prepTime?: string | null;
-    /**
-     * Cooktime
-     */
-    cookTime?: string | null;
-    /**
-     * Performtime
-     */
-    performTime?: string | null;
-    /**
-     * Totaltimeseconds
-     */
-    totalTimeSeconds?: number | null;
-    /**
-     * Preptimeseconds
-     */
-    prepTimeSeconds?: number | null;
-    /**
-     * Performtimeseconds
-     */
-    performTimeSeconds?: number | null;
-    /**
-     * Description
-     */
-    description?: string | null;
-    /**
-     * Recipecategory
-     */
-    recipeCategory?: Array<RecipeCategory> | null;
-    /**
-     * Tags
-     */
-    tags?: Array<RecipeTag> | null;
-    /**
-     * Tools
-     */
-    tools?: Array<RecipeTool>;
-    /**
-     * Rating
-     */
-    rating?: number | null;
-    /**
-     * Orgurl
-     */
-    orgURL?: string | null;
-    /**
-     * Dateadded
-     */
-    dateAdded?: string | null;
-    /**
-     * Dateupdated
-     */
-    dateUpdated?: string | null;
-    /**
-     * Createdat
-     */
-    createdAt?: string | null;
-    /**
-     * Update At
-     */
-    update_at?: string | null;
-    /**
-     * Recipeingredient
-     */
-    recipeIngredient?: Array<RecipeIngredientInput>;
-    /**
-     * Recipeinstructions
-     */
-    recipeInstructions?: Array<RecipeStep> | null;
-    nutrition?: Nutrition | null;
-    settings?: RecipeSettings | null;
-    /**
-     * Assets
-     */
-    assets?: Array<RecipeAsset> | null;
-    /**
-     * Notes
-     */
-    notes?: Array<RecipeNote> | null;
-    /**
-     * Extras
-     */
-    extras?: {
-        [key: string]: unknown;
-    } | null;
-    /**
-     * Comments
-     */
-    comments?: Array<RecipeCommentOutInput> | null;
-};
-
-/**
- * Recipe
- */
-export type RecipeOutput = {
-    /**
-     * Id
-     */
-    id?: string | null;
-    /**
-     * Userid
-     */
-    userId?: string;
-    /**
-     * Householdid
-     */
-    householdId?: string;
-    /**
-     * Groupid
-     */
-    groupId?: string;
-    /**
-     * Name
-     */
-    name?: string | null;
-    /**
-     * Slug
-     */
-    slug?: string;
-    /**
-     * Image
-     */
-    image?: unknown | null;
-    /**
-     * Recipeservings
-     */
-    recipeServings?: number;
-    /**
-     * Recipeyieldquantity
-     */
-    recipeYieldQuantity?: number;
-    /**
-     * Recipeyield
-     */
-    recipeYield?: string | null;
-    /**
-     * Totaltime
-     */
-    totalTime?: string | null;
-    /**
-     * Preptime
-     */
-    prepTime?: string | null;
-    /**
-     * Cooktime
-     */
-    cookTime?: string | null;
-    /**
-     * Performtime
-     */
-    performTime?: string | null;
-    /**
-     * Totaltimeseconds
-     */
-    totalTimeSeconds?: number | null;
-    /**
-     * Preptimeseconds
-     */
-    prepTimeSeconds?: number | null;
-    /**
-     * Performtimeseconds
-     */
-    performTimeSeconds?: number | null;
-    /**
-     * Description
-     */
-    description?: string | null;
-    /**
-     * Recipecategory
-     */
-    recipeCategory?: Array<RecipeCategory> | null;
-    /**
-     * Tags
-     */
-    tags?: Array<RecipeTag> | null;
-    /**
-     * Tools
-     */
-    tools?: Array<RecipeTool>;
-    /**
-     * Rating
-     */
-    rating?: number | null;
-    /**
-     * Orgurl
-     */
-    orgURL?: string | null;
-    /**
-     * Dateadded
-     */
-    dateAdded?: string | null;
-    /**
-     * Dateupdated
-     */
-    dateUpdated?: string | null;
-    /**
-     * Createdat
-     */
-    createdAt?: string | null;
-    /**
-     * Updatedat
-     */
-    updatedAt?: string | null;
-    /**
-     * Recipeingredient
-     */
-    recipeIngredient?: Array<RecipeIngredientOutput>;
-    /**
-     * Recipeinstructions
-     */
-    recipeInstructions?: Array<RecipeStep> | null;
-    nutrition?: Nutrition | null;
-    settings?: RecipeSettings | null;
-    /**
-     * Assets
-     */
-    assets?: Array<RecipeAsset> | null;
-    /**
-     * Notes
-     */
-    notes?: Array<RecipeNote> | null;
-    /**
-     * Extras
-     */
-    extras?: {
-        [key: string]: unknown;
-    } | null;
-    /**
-     * Comments
-     */
-    comments?: Array<RecipeCommentOutOutput> | null;
 };
 
 /**
@@ -4015,92 +4050,6 @@ export type RecipeAsset = {
      * Filename
      */
     fileName?: string | null;
-};
-
-/**
- * RecipeCategory
- */
-export type RecipeCategory = {
-    /**
-     * Id
-     */
-    id?: string | null;
-    /**
-     * Groupid
-     */
-    groupId?: string | null;
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Slug
-     */
-    slug: string;
-    /**
-     * Recipecount
-     */
-    recipeCount?: number;
-};
-
-/**
- * RecipeCategoryIn
- */
-export type RecipeCategoryIn = {
-    /**
-     * Id
-     */
-    id?: string | null;
-    /**
-     * Groupid
-     */
-    groupId?: string | null;
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Slug
-     */
-    slug?: string | null;
-    /**
-     * Recipecount
-     */
-    recipeCount?: number;
-};
-
-/**
- * RecipeCategoryPagination
- */
-export type RecipeCategoryPagination = {
-    /**
-     * Page
-     */
-    page?: number;
-    /**
-     * Per Page
-     */
-    per_page?: number;
-    /**
-     * Total
-     */
-    total?: number;
-    /**
-     * Total Pages
-     */
-    total_pages?: number;
-    /**
-     * Items
-     */
-    items: Array<RecipeCategory>;
-    /**
-     * Next
-     */
-    next?: string | null;
-    /**
-     * Previous
-     */
-    previous?: string | null;
 };
 
 /**
@@ -4145,7 +4094,7 @@ export type RecipeCommentOutInput = {
      * Userid
      */
     userId: string;
-    user: MealieSchemaRecipeRecipeCommentsUserBase;
+    user: RecipeCommentUser;
 };
 
 /**
@@ -4176,7 +4125,7 @@ export type RecipeCommentOutOutput = {
      * Userid
      */
     userId: string;
-    user: UserBaseOutput;
+    user: RecipeCommentUser;
 };
 
 /**
@@ -4186,19 +4135,19 @@ export type RecipeCommentPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
@@ -4206,11 +4155,11 @@ export type RecipeCommentPagination = {
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -4228,25 +4177,51 @@ export type RecipeCommentUpdate = {
 };
 
 /**
- * RecipeDuplicate
+ * RecipeCommentUser
  */
-export type RecipeDuplicate = {
+export type RecipeCommentUser = {
     /**
-     * Name
+     * Id
      */
-    name?: string | null;
+    id: string;
+    /**
+     * Username
+     */
+    username?: string | null;
+    /**
+     * Admin
+     */
+    admin: boolean;
+    /**
+     * Fullname
+     */
+    fullName?: string | null;
 };
 
 /**
- * RecipeIn
- *
- * Recipe as accepted on the write path only (create/update/patch request bodies).
- *
- * Unlike Recipe -- which is also used for responses and must guarantee real ids/slugs on
- * its organizers -- this allows a client (e.g. hand-edited or re-imported JSON) to submit
- * tags/categories/tools that omit id/slug, to be resolved or generated server-side.
+ * RecipeCreate
  */
-export type RecipeIn = {
+export type RecipeCreate = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * RecipeDraft
+ *
+ * A recipe that is not saved yet, or a client's edit of a saved one.
+ *
+ * Scrapers, importers and migrations build drafts, and the recipe write routes accept them as request
+ * bodies. Every field is optional: RecipeService sets the owner when it saves a new draft, and the
+ * repository keeps the stored id and owner when a draft updates a saved recipe. Read a saved recipe
+ * back as `Recipe`, which guarantees those fields.
+ *
+ * A draft can carry an id before it is saved, so that files such as a scraped image can be written to
+ * the recipe's directory first.
+ */
+export type RecipeDraftInput = {
     /**
      * Id
      */
@@ -4254,15 +4229,15 @@ export type RecipeIn = {
     /**
      * Userid
      */
-    userId?: string;
+    userId?: string | null;
     /**
      * Householdid
      */
-    householdId?: string;
+    householdId?: string | null;
     /**
      * Groupid
      */
-    groupId?: string;
+    groupId?: string | null;
     /**
      * Name
      */
@@ -4296,10 +4271,6 @@ export type RecipeIn = {
      */
     prepTime?: string | null;
     /**
-     * Cooktime
-     */
-    cookTime?: string | null;
-    /**
      * Performtime
      */
     performTime?: string | null;
@@ -4322,15 +4293,15 @@ export type RecipeIn = {
     /**
      * Recipecategory
      */
-    recipeCategory?: Array<RecipeCategoryIn> | null;
+    recipeCategory?: Array<CategoryDraft>;
     /**
      * Tags
      */
-    tags?: Array<RecipeTagIn> | null;
+    tags?: Array<TagDraft>;
     /**
      * Tools
      */
-    tools?: Array<RecipeToolIn>;
+    tools?: Array<ToolDraft>;
     /**
      * Rating
      */
@@ -4362,27 +4333,185 @@ export type RecipeIn = {
     /**
      * Recipeinstructions
      */
-    recipeInstructions?: Array<RecipeStep> | null;
+    recipeInstructions?: Array<RecipeStep>;
     nutrition?: Nutrition | null;
     settings?: RecipeSettings | null;
     /**
      * Assets
      */
-    assets?: Array<RecipeAsset> | null;
+    assets?: Array<RecipeAsset>;
     /**
      * Notes
      */
-    notes?: Array<RecipeNote> | null;
+    notes?: Array<RecipeNote>;
     /**
      * Extras
      */
     extras?: {
         [key: string]: unknown;
-    } | null;
+    };
     /**
      * Comments
      */
-    comments?: Array<RecipeCommentOutInput> | null;
+    comments?: Array<RecipeCommentOutInput>;
+};
+
+/**
+ * RecipeDraft
+ *
+ * A recipe that is not saved yet, or a client's edit of a saved one.
+ *
+ * Scrapers, importers and migrations build drafts, and the recipe write routes accept them as request
+ * bodies. Every field is optional: RecipeService sets the owner when it saves a new draft, and the
+ * repository keeps the stored id and owner when a draft updates a saved recipe. Read a saved recipe
+ * back as `Recipe`, which guarantees those fields.
+ *
+ * A draft can carry an id before it is saved, so that files such as a scraped image can be written to
+ * the recipe's directory first.
+ */
+export type RecipeDraftOutput = {
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Userid
+     */
+    userId?: string | null;
+    /**
+     * Householdid
+     */
+    householdId?: string | null;
+    /**
+     * Groupid
+     */
+    groupId?: string | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Slug
+     */
+    slug?: string;
+    /**
+     * Image
+     */
+    image?: unknown | null;
+    /**
+     * Recipeservings
+     */
+    recipeServings?: number;
+    /**
+     * Recipeyieldquantity
+     */
+    recipeYieldQuantity?: number;
+    /**
+     * Recipeyield
+     */
+    recipeYield?: string | null;
+    /**
+     * Totaltime
+     */
+    totalTime?: string | null;
+    /**
+     * Preptime
+     */
+    prepTime?: string | null;
+    /**
+     * Performtime
+     */
+    performTime?: string | null;
+    /**
+     * Totaltimeseconds
+     */
+    totalTimeSeconds?: number | null;
+    /**
+     * Preptimeseconds
+     */
+    prepTimeSeconds?: number | null;
+    /**
+     * Performtimeseconds
+     */
+    performTimeSeconds?: number | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Recipecategory
+     */
+    recipeCategory?: Array<CategoryDraft>;
+    /**
+     * Tags
+     */
+    tags?: Array<TagDraft>;
+    /**
+     * Tools
+     */
+    tools?: Array<ToolDraft>;
+    /**
+     * Rating
+     */
+    rating?: number | null;
+    /**
+     * Orgurl
+     */
+    orgURL?: string | null;
+    /**
+     * Dateadded
+     */
+    dateAdded?: string | null;
+    /**
+     * Dateupdated
+     */
+    dateUpdated?: string | null;
+    /**
+     * Createdat
+     */
+    createdAt?: string | null;
+    /**
+     * Updatedat
+     */
+    updatedAt?: string | null;
+    /**
+     * Recipeingredient
+     */
+    recipeIngredient?: Array<RecipeIngredientOutput>;
+    /**
+     * Recipeinstructions
+     */
+    recipeInstructions?: Array<RecipeStep>;
+    nutrition?: Nutrition | null;
+    settings?: RecipeSettings | null;
+    /**
+     * Assets
+     */
+    assets?: Array<RecipeAsset>;
+    /**
+     * Notes
+     */
+    notes?: Array<RecipeNote>;
+    /**
+     * Extras
+     */
+    extras?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Comments
+     */
+    comments?: Array<RecipeCommentOutOutput>;
+};
+
+/**
+ * RecipeDuplicate
+ */
+export type RecipeDuplicate = {
+    /**
+     * Name
+     */
+    name?: string | null;
 };
 
 /**
@@ -4396,12 +4525,12 @@ export type RecipeIngredientInput = {
     /**
      * Unit
      */
-    unit?: IngredientUnitInput | CreateIngredientUnit | null;
+    unit?: IngredientUnitOutInput | IngredientUnitCreate | null;
     /**
      * Food
      */
-    food?: IngredientFoodInput | CreateIngredientFood | null;
-    referencedRecipe?: RecipeInput | null;
+    food?: IngredientFoodOutInput | IngredientFoodCreate | null;
+    referencedRecipe?: RecipeDraftInput | null;
     /**
      * Note
      */
@@ -4421,7 +4550,7 @@ export type RecipeIngredientInput = {
     /**
      * Substitutions
      */
-    substitutions?: Array<RecipeIngredientSubstitution>;
+    substitutions?: Array<RecipeIngredientSubstitutionInput>;
     /**
      * Referenceid
      */
@@ -4439,12 +4568,12 @@ export type RecipeIngredientOutput = {
     /**
      * Unit
      */
-    unit?: IngredientUnitOutput | CreateIngredientUnit | null;
+    unit?: IngredientUnitOutOutput | IngredientUnitCreate | null;
     /**
      * Food
      */
-    food?: IngredientFoodOutput | CreateIngredientFood | null;
-    referencedRecipe?: RecipeOutput | null;
+    food?: IngredientFoodOutOutput | IngredientFoodCreate | null;
+    referencedRecipe?: RecipeDraftOutput | null;
     /**
      * Note
      */
@@ -4464,7 +4593,7 @@ export type RecipeIngredientOutput = {
     /**
      * Substitutions
      */
-    substitutions?: Array<RecipeIngredientSubstitution>;
+    substitutions?: Array<RecipeIngredientSubstitutionOutput>;
     /**
      * Referenceid
      */
@@ -4474,7 +4603,7 @@ export type RecipeIngredientOutput = {
 /**
  * RecipeIngredientSubstitution
  */
-export type RecipeIngredientSubstitution = {
+export type RecipeIngredientSubstitutionInput = {
     /**
      * Substitutefoodid
      */
@@ -4483,7 +4612,22 @@ export type RecipeIngredientSubstitution = {
      * Note
      */
     note?: string | null;
-    substituteFood?: IngredientFoodSummary | null;
+    substituteFood?: IngredientFoodSummaryInput | null;
+};
+
+/**
+ * RecipeIngredientSubstitution
+ */
+export type RecipeIngredientSubstitutionOutput = {
+    /**
+     * Substitutefoodid
+     */
+    substituteFoodId?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    substituteFood?: IngredientFoodSummaryOutput | null;
 };
 
 /**
@@ -4493,7 +4637,7 @@ export type RecipeLastMade = {
     /**
      * Timestamp
      */
-    timestamp: string;
+    timestamp: string | null;
 };
 
 /**
@@ -4512,6 +4656,146 @@ export type RecipeNote = {
      * Referenceid
      */
     referenceId?: string;
+};
+
+/**
+ * RecipeOut
+ *
+ * A saved recipe with all of its details.
+ */
+export type RecipeOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Userid
+     */
+    userId: string;
+    /**
+     * Householdid
+     */
+    householdId: string;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Image
+     */
+    image: string | null;
+    /**
+     * Recipeservings
+     */
+    recipeServings: number;
+    /**
+     * Recipeyieldquantity
+     */
+    recipeYieldQuantity: number;
+    /**
+     * Recipeyield
+     */
+    recipeYield: string | null;
+    /**
+     * Totaltime
+     */
+    totalTime: string | null;
+    /**
+     * Preptime
+     */
+    prepTime: string | null;
+    /**
+     * Performtime
+     */
+    performTime: string | null;
+    /**
+     * Totaltimeseconds
+     */
+    totalTimeSeconds: number | null;
+    /**
+     * Preptimeseconds
+     */
+    prepTimeSeconds: number | null;
+    /**
+     * Performtimeseconds
+     */
+    performTimeSeconds: number | null;
+    /**
+     * Description
+     */
+    description: string | null;
+    /**
+     * Recipecategory
+     */
+    recipeCategory: Array<CategoryOut>;
+    /**
+     * Tags
+     */
+    tags: Array<TagOut>;
+    /**
+     * Tools
+     */
+    tools: Array<ToolOut>;
+    /**
+     * Rating
+     */
+    rating: number | null;
+    /**
+     * Orgurl
+     */
+    orgURL: string | null;
+    /**
+     * Dateadded
+     */
+    dateAdded: string | null;
+    /**
+     * Dateupdated
+     */
+    dateUpdated: string | null;
+    /**
+     * Createdat
+     */
+    createdAt: string | null;
+    /**
+     * Updatedat
+     */
+    updatedAt: string | null;
+    /**
+     * Recipeingredient
+     */
+    recipeIngredient: Array<RecipeIngredientOutput>;
+    /**
+     * Recipeinstructions
+     */
+    recipeInstructions: Array<RecipeStep>;
+    nutrition: Nutrition;
+    settings: RecipeSettings;
+    /**
+     * Assets
+     */
+    assets: Array<RecipeAsset>;
+    /**
+     * Notes
+     */
+    notes: Array<RecipeNote>;
+    /**
+     * Extras
+     */
+    extras: {
+        [key: string]: unknown;
+    };
+    /**
+     * Comments
+     */
+    comments: Array<RecipeCommentOutOutput>;
 };
 
 /**
@@ -4545,33 +4829,6 @@ export type RecipeSettings = {
 };
 
 /**
- * RecipeShareToken
- */
-export type RecipeShareToken = {
-    /**
-     * Recipeid
-     */
-    recipeId: string;
-    /**
-     * Expiresat
-     */
-    expiresAt?: string;
-    /**
-     * Groupid
-     */
-    groupId: string;
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Createdat
-     */
-    createdAt: string;
-    recipe: RecipeOutput;
-};
-
-/**
  * RecipeShareTokenCreate
  */
 export type RecipeShareTokenCreate = {
@@ -4586,6 +4843,33 @@ export type RecipeShareTokenCreate = {
 };
 
 /**
+ * RecipeShareTokenOut
+ */
+export type RecipeShareTokenOut = {
+    /**
+     * Recipeid
+     */
+    recipeId: string;
+    /**
+     * Expiresat
+     */
+    expiresAt: string;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    recipe: RecipeOut;
+};
+
+/**
  * RecipeShareTokenSummary
  */
 export type RecipeShareTokenSummary = {
@@ -4596,7 +4880,7 @@ export type RecipeShareTokenSummary = {
     /**
      * Expiresat
      */
-    expiresAt?: string;
+    expiresAt: string;
     /**
      * Groupid
      */
@@ -4639,6 +4923,10 @@ export type RecipeStep = {
      * Notereferences
      */
     noteReferences?: Array<NoteReference>;
+    /**
+     * Durationseconds
+     */
+    durationSeconds?: number | null;
 };
 
 /**
@@ -4659,7 +4947,7 @@ export type RecipeSuggestionResponseItem = {
     /**
      * Missingfoods
      */
-    missingFoods: Array<IngredientFoodOutput>;
+    missingFoods: Array<IngredientFoodOutOutput>;
     /**
      * Substitutedfoods
      */
@@ -4667,7 +4955,7 @@ export type RecipeSuggestionResponseItem = {
     /**
      * Missingtools
      */
-    missingTools: Array<RecipeTool>;
+    missingTools: Array<ToolOut>;
 };
 
 /**
@@ -4676,243 +4964,122 @@ export type RecipeSuggestionResponseItem = {
  * A food the recipe calls for that the user doesn't have, and the one covering it.
  */
 export type RecipeSuggestionSubstitutedFood = {
-    food: IngredientFoodOutput;
-    substituteFood: IngredientFoodSummary;
+    food: IngredientFoodOutOutput;
+    substituteFood: IngredientFoodSummaryOutput;
 };
 
 /**
  * RecipeSummary
+ *
+ * A saved recipe without its ingredients, instructions and other details, as list views show it.
+ *
+ * Every recipe has an owner: list queries skip rows whose user (and so household) is gone.
  */
 export type RecipeSummary = {
     /**
      * Id
      */
-    id?: string | null;
+    id: string;
     /**
      * Userid
      */
-    userId?: string;
+    userId: string;
     /**
      * Householdid
      */
-    householdId?: string;
+    householdId: string;
     /**
      * Groupid
      */
-    groupId?: string;
+    groupId: string;
     /**
      * Name
      */
-    name?: string | null;
+    name: string;
     /**
      * Slug
      */
-    slug?: string;
+    slug: string;
     /**
      * Image
      */
-    image?: unknown | null;
+    image: string | null;
     /**
      * Recipeservings
      */
-    recipeServings?: number;
+    recipeServings: number;
     /**
      * Recipeyieldquantity
      */
-    recipeYieldQuantity?: number;
+    recipeYieldQuantity: number;
     /**
      * Recipeyield
      */
-    recipeYield?: string | null;
+    recipeYield: string | null;
     /**
      * Totaltime
      */
-    totalTime?: string | null;
+    totalTime: string | null;
     /**
      * Preptime
      */
-    prepTime?: string | null;
-    /**
-     * Cooktime
-     */
-    cookTime?: string | null;
+    prepTime: string | null;
     /**
      * Performtime
      */
-    performTime?: string | null;
+    performTime: string | null;
     /**
      * Totaltimeseconds
      */
-    totalTimeSeconds?: number | null;
+    totalTimeSeconds: number | null;
     /**
      * Preptimeseconds
      */
-    prepTimeSeconds?: number | null;
+    prepTimeSeconds: number | null;
     /**
      * Performtimeseconds
      */
-    performTimeSeconds?: number | null;
+    performTimeSeconds: number | null;
     /**
      * Description
      */
-    description?: string | null;
+    description: string | null;
     /**
      * Recipecategory
      */
-    recipeCategory?: Array<RecipeCategory> | null;
+    recipeCategory: Array<CategoryOut>;
     /**
      * Tags
      */
-    tags?: Array<RecipeTag> | null;
+    tags: Array<TagOut>;
     /**
      * Tools
      */
-    tools?: Array<RecipeTool>;
+    tools: Array<ToolOut>;
     /**
      * Rating
      */
-    rating?: number | null;
+    rating: number | null;
     /**
      * Orgurl
      */
-    orgURL?: string | null;
+    orgURL: string | null;
     /**
      * Dateadded
      */
-    dateAdded?: string | null;
+    dateAdded: string | null;
     /**
      * Dateupdated
      */
-    dateUpdated?: string | null;
+    dateUpdated: string | null;
     /**
      * Createdat
      */
-    createdAt?: string | null;
+    createdAt: string | null;
     /**
      * Updatedat
      */
-    updatedAt?: string | null;
-};
-
-/**
- * RecipeTag
- */
-export type RecipeTag = {
-    /**
-     * Id
-     */
-    id?: string | null;
-    /**
-     * Groupid
-     */
-    groupId?: string | null;
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Slug
-     */
-    slug: string;
-    /**
-     * Recipecount
-     */
-    recipeCount?: number;
-};
-
-/**
- * RecipeTagIn
- *
- * Lenient variant of RecipeTag accepted only on the recipe write path (JSON import/edit),
- * where a client may omit id/slug and expect them to be resolved or generated server-side.
- * Never used for responses -- RecipeTag itself stays strictly required there.
- *
- * Deliberately does not subclass RecipeTag: narrowing id/slug from required to optional in a
- * subclass would be an unsound field override (mypy correctly rejects it), so this is built as
- * an independent sibling with the same fields instead, matching how RecipeToolCreate/Save/Out
- * are already kept as separate classes elsewhere in this module rather than narrowing each other.
- */
-export type RecipeTagIn = {
-    /**
-     * Id
-     */
-    id?: string | null;
-    /**
-     * Groupid
-     */
-    groupId?: string | null;
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Slug
-     */
-    slug?: string | null;
-    /**
-     * Recipecount
-     */
-    recipeCount?: number;
-};
-
-/**
- * RecipeTagPagination
- */
-export type RecipeTagPagination = {
-    /**
-     * Page
-     */
-    page?: number;
-    /**
-     * Per Page
-     */
-    per_page?: number;
-    /**
-     * Total
-     */
-    total?: number;
-    /**
-     * Total Pages
-     */
-    total_pages?: number;
-    /**
-     * Items
-     */
-    items: Array<RecipeTag>;
-    /**
-     * Next
-     */
-    next?: string | null;
-    /**
-     * Previous
-     */
-    previous?: string | null;
-};
-
-/**
- * RecipeTagResponse
- */
-export type RecipeTagResponse = {
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Groupid
-     */
-    groupId?: string | null;
-    /**
-     * Slug
-     */
-    slug: string;
-    /**
-     * Recipes
-     */
-    recipes?: Array<RecipeSummary>;
+    updatedAt: string | null;
 };
 
 /**
@@ -4963,12 +5130,12 @@ export type RecipeTimelineEventOut = {
     /**
      * Eventmessage
      */
-    eventMessage?: string | null;
-    image?: TimelineEventImage | null;
+    eventMessage: string | null;
+    image: TimelineEventImage | null;
     /**
      * Timestamp
      */
-    timestamp?: string;
+    timestamp: string;
     /**
      * Id
      */
@@ -4998,19 +5165,19 @@ export type RecipeTimelineEventPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
@@ -5018,11 +5185,11 @@ export type RecipeTimelineEventPagination = {
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -5041,191 +5208,31 @@ export type RecipeTimelineEventUpdate = {
 };
 
 /**
- * RecipeTool
+ * RecipeUrlBulkCreate
  */
-export type RecipeTool = {
+export type RecipeUrlBulkCreate = {
     /**
-     * Id
+     * Imports
      */
-    id: string;
-    /**
-     * Groupid
-     */
-    groupId?: string | null;
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Slug
-     */
-    slug: string;
-    /**
-     * Recipecount
-     */
-    recipeCount?: number;
-    /**
-     * Householdswithtool
-     */
-    householdsWithTool?: Array<string>;
+    imports: Array<RecipeUrlCreate>;
 };
 
 /**
- * RecipeToolCreate
+ * RecipeUrlCreate
  */
-export type RecipeToolCreate = {
+export type RecipeUrlCreate = {
     /**
-     * Name
+     * Url
      */
-    name: string;
+    url: string;
     /**
-     * Householdswithtool
+     * Categories
      */
-    householdsWithTool?: Array<string>;
-};
-
-/**
- * RecipeToolIn
- *
- * Lenient variant of RecipeTool accepted only on the recipe write path. See RecipeTagIn.
- */
-export type RecipeToolIn = {
+    categories?: Array<CategoryDraft> | null;
     /**
-     * Id
+     * Tags
      */
-    id?: string | null;
-    /**
-     * Groupid
-     */
-    groupId?: string | null;
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Slug
-     */
-    slug?: string | null;
-    /**
-     * Recipecount
-     */
-    recipeCount?: number;
-    /**
-     * Householdswithtool
-     */
-    householdsWithTool?: Array<string>;
-};
-
-/**
- * RecipeToolMerge
- */
-export type RecipeToolMerge = {
-    /**
-     * Fromid
-     */
-    fromId: string;
-    /**
-     * Toid
-     */
-    toId: string;
-};
-
-/**
- * RecipeToolOut
- */
-export type RecipeToolOut = {
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Householdswithtool
-     */
-    householdsWithTool?: Array<string>;
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Groupid
-     */
-    groupId: string;
-    /**
-     * Slug
-     */
-    slug: string;
-    /**
-     * Recipecount
-     */
-    recipeCount?: number;
-};
-
-/**
- * RecipeToolPagination
- */
-export type RecipeToolPagination = {
-    /**
-     * Page
-     */
-    page?: number;
-    /**
-     * Per Page
-     */
-    per_page?: number;
-    /**
-     * Total
-     */
-    total?: number;
-    /**
-     * Total Pages
-     */
-    total_pages?: number;
-    /**
-     * Items
-     */
-    items: Array<RecipeTool>;
-    /**
-     * Next
-     */
-    next?: string | null;
-    /**
-     * Previous
-     */
-    previous?: string | null;
-};
-
-/**
- * RecipeToolResponse
- */
-export type RecipeToolResponse = {
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Householdswithtool
-     */
-    householdsWithTool?: Array<string>;
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Groupid
-     */
-    groupId: string;
-    /**
-     * Slug
-     */
-    slug: string;
-    /**
-     * Recipecount
-     */
-    recipeCount?: number;
-    /**
-     * Recipes
-     */
-    recipes?: Array<RecipeSummary>;
+    tags?: Array<TagDraft> | null;
 };
 
 /**
@@ -5259,11 +5266,11 @@ export type ReportEntryOut = {
     /**
      * Timestamp
      */
-    timestamp?: string;
+    timestamp: string;
     /**
      * Success
      */
-    success?: boolean;
+    success: boolean;
     /**
      * Message
      */
@@ -5271,7 +5278,7 @@ export type ReportEntryOut = {
     /**
      * Exception
      */
-    exception?: string;
+    exception: string;
     /**
      * Id
      */
@@ -5285,7 +5292,7 @@ export type ReportOut = {
     /**
      * Timestamp
      */
-    timestamp?: string;
+    timestamp: string;
     category: ReportCategory;
     /**
      * Groupid
@@ -5295,7 +5302,7 @@ export type ReportOut = {
      * Name
      */
     name: string;
-    status?: ReportSummaryStatus;
+    status: ReportSummaryStatus;
     /**
      * Id
      */
@@ -5303,7 +5310,7 @@ export type ReportOut = {
     /**
      * Entries
      */
-    entries?: Array<ReportEntryOut>;
+    entries: Array<ReportEntryOut>;
 };
 
 /**
@@ -5313,7 +5320,7 @@ export type ReportSummary = {
     /**
      * Timestamp
      */
-    timestamp?: string;
+    timestamp: string;
     category: ReportCategory;
     /**
      * Groupid
@@ -5323,7 +5330,7 @@ export type ReportSummary = {
      * Name
      */
     name: string;
-    status?: ReportSummaryStatus;
+    status: ReportSummaryStatus;
     /**
      * Id
      */
@@ -5355,29 +5362,6 @@ export type ResetPassword = {
      * Passwordconfirm
      */
     passwordConfirm: string;
-};
-
-/**
- * SaveGroupRecipeAction
- */
-export type SaveGroupRecipeAction = {
-    actionType: GroupRecipeActionType;
-    /**
-     * Title
-     */
-    title: string;
-    /**
-     * Url
-     */
-    url: string;
-    /**
-     * Groupid
-     */
-    groupId: string;
-    /**
-     * Householdid
-     */
-    householdId: string;
 };
 
 /**
@@ -5537,12 +5521,12 @@ export type ShoppingListItemCreate = {
     /**
      * Unit
      */
-    unit?: IngredientUnitInput | CreateIngredientUnit | null;
+    unit?: IngredientUnitOutInput | IngredientUnitCreate | null;
     /**
      * Food
      */
-    food?: IngredientFoodInput | CreateIngredientFood | null;
-    referencedRecipe?: RecipeInput | null;
+    food?: IngredientFoodOutInput | IngredientFoodCreate | null;
+    referencedRecipe?: RecipeDraftInput | null;
     /**
      * Note
      */
@@ -5599,9 +5583,9 @@ export type ShoppingListItemOutInput = {
      * Quantity
      */
     quantity?: number;
-    unit?: IngredientUnitInput | null;
-    food?: IngredientFoodInput | null;
-    referencedRecipe?: RecipeInput | null;
+    unit?: IngredientUnitOutInput | null;
+    food?: IngredientFoodOutInput | null;
+    referencedRecipe?: RecipeDraftInput | null;
     /**
      * Note
      */
@@ -5652,11 +5636,11 @@ export type ShoppingListItemOutInput = {
      * Householdid
      */
     householdId: string;
-    label?: MultiPurposeLabelSummary | null;
+    label?: MultiPurposeLabelSummaryInput | null;
     /**
      * Recipereferences
      */
-    recipeReferences?: Array<ShoppingListItemRecipeRefOut>;
+    recipeReferences?: Array<ShoppingListItemRecipeRefOutInput>;
     /**
      * Createdat
      */
@@ -5674,18 +5658,18 @@ export type ShoppingListItemOutOutput = {
     /**
      * Quantity
      */
-    quantity?: number;
-    unit?: IngredientUnitOutput | null;
-    food?: IngredientFoodOutput | null;
-    referencedRecipe?: RecipeOutput | null;
+    quantity: number;
+    unit: IngredientUnitOutOutput | null;
+    food: IngredientFoodOutOutput | null;
+    referencedRecipe: RecipeDraftOutput | null;
     /**
      * Note
      */
-    note?: string | null;
+    note: string | null;
     /**
      * Display
      */
-    display?: string;
+    display: string;
     /**
      * Shoppinglistid
      */
@@ -5693,27 +5677,27 @@ export type ShoppingListItemOutOutput = {
     /**
      * Checked
      */
-    checked?: boolean;
+    checked: boolean;
     /**
      * Position
      */
-    position?: number;
+    position: number;
     /**
      * Foodid
      */
-    foodId?: string | null;
+    foodId: string | null;
     /**
      * Labelid
      */
-    labelId?: string | null;
+    labelId: string | null;
     /**
      * Unitid
      */
-    unitId?: string | null;
+    unitId: string | null;
     /**
      * Extras
      */
-    extras?: {
+    extras: {
         [key: string]: unknown;
     } | null;
     /**
@@ -5728,19 +5712,19 @@ export type ShoppingListItemOutOutput = {
      * Householdid
      */
     householdId: string;
-    label?: MultiPurposeLabelSummary | null;
+    label: MultiPurposeLabelSummaryOutput | null;
     /**
      * Recipereferences
      */
-    recipeReferences?: Array<ShoppingListItemRecipeRefOut>;
+    recipeReferences: Array<ShoppingListItemRecipeRefOutOutput>;
     /**
      * Createdat
      */
-    createdAt?: string | null;
+    createdAt: string | null;
     /**
      * Updatedat
      */
-    updatedAt?: string | null;
+    updatedAt: string | null;
 };
 
 /**
@@ -5750,19 +5734,19 @@ export type ShoppingListItemPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
@@ -5770,11 +5754,11 @@ export type ShoppingListItemPagination = {
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -5802,7 +5786,7 @@ export type ShoppingListItemRecipeRefCreate = {
 /**
  * ShoppingListItemRecipeRefOut
  */
-export type ShoppingListItemRecipeRefOut = {
+export type ShoppingListItemRecipeRefOutInput = {
     /**
      * Recipeid
      */
@@ -5819,6 +5803,36 @@ export type ShoppingListItemRecipeRefOut = {
      * Recipenote
      */
     recipeNote?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Shoppinglistitemid
+     */
+    shoppingListItemId: string;
+};
+
+/**
+ * ShoppingListItemRecipeRefOut
+ */
+export type ShoppingListItemRecipeRefOutOutput = {
+    /**
+     * Recipeid
+     */
+    recipeId: string;
+    /**
+     * Recipequantity
+     */
+    recipeQuantity: number;
+    /**
+     * Recipescale
+     */
+    recipeScale: number | null;
+    /**
+     * Recipenote
+     */
+    recipeNote: string | null;
     /**
      * Id
      */
@@ -5870,12 +5884,12 @@ export type ShoppingListItemUpdate = {
     /**
      * Unit
      */
-    unit?: IngredientUnitInput | CreateIngredientUnit | null;
+    unit?: IngredientUnitOutInput | IngredientUnitCreate | null;
     /**
      * Food
      */
-    food?: IngredientFoodInput | CreateIngredientFood | null;
-    referencedRecipe?: RecipeInput | null;
+    food?: IngredientFoodOutInput | IngredientFoodCreate | null;
+    referencedRecipe?: RecipeDraftInput | null;
     /**
      * Note
      */
@@ -5933,12 +5947,12 @@ export type ShoppingListItemUpdateBulk = {
     /**
      * Unit
      */
-    unit?: IngredientUnitInput | CreateIngredientUnit | null;
+    unit?: IngredientUnitOutInput | IngredientUnitCreate | null;
     /**
      * Food
      */
-    food?: IngredientFoodInput | CreateIngredientFood | null;
-    referencedRecipe?: RecipeInput | null;
+    food?: IngredientFoodOutInput | IngredientFoodCreate | null;
+    referencedRecipe?: RecipeDraftInput | null;
     /**
      * Note
      */
@@ -5996,15 +6010,15 @@ export type ShoppingListItemsCollectionOut = {
     /**
      * Createditems
      */
-    createdItems?: Array<ShoppingListItemOutOutput>;
+    createdItems: Array<ShoppingListItemOutOutput>;
     /**
      * Updateditems
      */
-    updatedItems?: Array<ShoppingListItemOutOutput>;
+    updatedItems: Array<ShoppingListItemOutOutput>;
     /**
      * Deleteditems
      */
-    deletedItems?: Array<ShoppingListItemOutOutput>;
+    deletedItems: Array<ShoppingListItemOutOutput>;
 };
 
 /**
@@ -6022,12 +6036,12 @@ export type ShoppingListMultiPurposeLabelOut = {
     /**
      * Position
      */
-    position?: number;
+    position: number;
     /**
      * Id
      */
     id: string;
-    label: MultiPurposeLabelSummary;
+    label: MultiPurposeLabelSummaryOutput;
 };
 
 /**
@@ -6059,21 +6073,21 @@ export type ShoppingListOut = {
     /**
      * Name
      */
-    name?: string | null;
+    name: string | null;
     /**
      * Extras
      */
-    extras?: {
+    extras: {
         [key: string]: unknown;
     } | null;
     /**
      * Createdat
      */
-    createdAt?: string | null;
+    createdAt: string | null;
     /**
      * Updatedat
      */
-    updatedAt?: string | null;
+    updatedAt: string | null;
     /**
      * Groupid
      */
@@ -6089,7 +6103,7 @@ export type ShoppingListOut = {
     /**
      * Listitems
      */
-    listItems?: Array<ShoppingListItemOutOutput>;
+    listItems: Array<ShoppingListItemOutOutput>;
     /**
      * Householdid
      */
@@ -6097,11 +6111,11 @@ export type ShoppingListOut = {
     /**
      * Recipereferences
      */
-    recipeReferences?: Array<ShoppingListRecipeRefOut>;
+    recipeReferences: Array<ShoppingListRecipeRefOut>;
     /**
      * Labelsettings
      */
-    labelSettings?: Array<ShoppingListMultiPurposeLabelOut>;
+    labelSettings: Array<ShoppingListMultiPurposeLabelOut>;
 };
 
 /**
@@ -6111,19 +6125,19 @@ export type ShoppingListPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
@@ -6131,11 +6145,11 @@ export type ShoppingListPagination = {
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -6178,21 +6192,21 @@ export type ShoppingListSummary = {
     /**
      * Name
      */
-    name?: string | null;
+    name: string | null;
     /**
      * Extras
      */
-    extras?: {
+    extras: {
         [key: string]: unknown;
     } | null;
     /**
      * Createdat
      */
-    createdAt?: string | null;
+    createdAt: string | null;
     /**
      * Updatedat
      */
-    updatedAt?: string | null;
+    updatedAt: string | null;
     /**
      * Groupid
      */
@@ -6279,49 +6293,39 @@ export type SuccessResponse = {
 export type SupportedMigrations = 'nextcloud' | 'chowdown' | 'copymethat' | 'paprika' | 'mealie_alpha' | 'tandoor' | 'plantoeat' | 'myrecipebox' | 'recipekeeper' | 'cookn';
 
 /**
- * TagBase
+ * TagCreate
  */
-export type TagBase = {
+export type TagCreate = {
     /**
      * Name
      */
     name: string;
+};
+
+/**
+ * TagDraft
+ */
+export type TagDraft = {
     /**
      * Id
      */
-    id: string;
+    id?: string | null;
     /**
      * Groupid
      */
     groupId?: string | null;
     /**
-     * Slug
-     */
-    slug: string;
-};
-
-/**
- * TagIn
- */
-export type TagIn = {
-    /**
      * Name
      */
     name: string;
-};
-
-/**
- * TagMerge
- */
-export type TagMerge = {
     /**
-     * Fromid
+     * Slug
      */
-    fromId: string;
+    slug?: string | null;
     /**
-     * Toid
+     * Recipecount
      */
-    toId: string;
+    recipeCount?: number;
 };
 
 /**
@@ -6329,17 +6333,17 @@ export type TagMerge = {
  */
 export type TagOut = {
     /**
-     * Name
+     * Id
      */
-    name: string;
+    id: string;
     /**
      * Groupid
      */
     groupId: string;
     /**
-     * Id
+     * Name
      */
-    id: string;
+    name: string;
     /**
      * Slug
      */
@@ -6347,7 +6351,71 @@ export type TagOut = {
     /**
      * Recipecount
      */
-    recipeCount?: number;
+    recipeCount: number;
+};
+
+/**
+ * TagPagination
+ */
+export type TagPagination = {
+    /**
+     * Page
+     */
+    page: number;
+    /**
+     * Per Page
+     */
+    per_page: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Total Pages
+     */
+    total_pages: number;
+    /**
+     * Items
+     */
+    items: Array<TagOut>;
+    /**
+     * Next
+     */
+    next: string | null;
+    /**
+     * Previous
+     */
+    previous: string | null;
+};
+
+/**
+ * TagWithRecipes
+ */
+export type TagWithRecipes = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Recipecount
+     */
+    recipeCount: number;
+    /**
+     * Recipes
+     */
+    recipes: Array<RecipeSummary>;
 };
 
 /**
@@ -6361,6 +6429,148 @@ export type TimelineEventImage = 'has image' | 'does not have image';
 export type TimelineEventType = 'system' | 'info' | 'comment';
 
 /**
+ * ToolCreate
+ */
+export type ToolCreate = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Householdswithtool
+     */
+    householdsWithTool?: Array<string>;
+};
+
+/**
+ * ToolDraft
+ */
+export type ToolDraft = {
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Groupid
+     */
+    groupId?: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug?: string | null;
+    /**
+     * Recipecount
+     */
+    recipeCount?: number;
+    /**
+     * Householdswithtool
+     */
+    householdsWithTool?: Array<string>;
+};
+
+/**
+ * ToolOut
+ */
+export type ToolOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Recipecount
+     */
+    recipeCount: number;
+    /**
+     * Householdswithtool
+     */
+    householdsWithTool: Array<string>;
+};
+
+/**
+ * ToolPagination
+ */
+export type ToolPagination = {
+    /**
+     * Page
+     */
+    page: number;
+    /**
+     * Per Page
+     */
+    per_page: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Total Pages
+     */
+    total_pages: number;
+    /**
+     * Items
+     */
+    items: Array<ToolOut>;
+    /**
+     * Next
+     */
+    next: string | null;
+    /**
+     * Previous
+     */
+    previous: string | null;
+};
+
+/**
+ * ToolWithRecipes
+ */
+export type ToolWithRecipes = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Recipecount
+     */
+    recipeCount: number;
+    /**
+     * Householdswithtool
+     */
+    householdsWithTool: Array<string>;
+    /**
+     * Recipes
+     */
+    recipes: Array<RecipeSummary>;
+};
+
+/**
  * UnlockResults
  */
 export type UnlockResults = {
@@ -6368,123 +6578,6 @@ export type UnlockResults = {
      * Unlocked
      */
     unlocked?: number;
-};
-
-/**
- * UpdateCookBook
- */
-export type UpdateCookBook = {
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Description
-     */
-    description?: string;
-    /**
-     * Slug
-     */
-    slug?: string | null;
-    /**
-     * Position
-     */
-    position?: number;
-    /**
-     * Public
-     */
-    public?: boolean;
-    /**
-     * Queryfilterstring
-     */
-    queryFilterString?: string;
-    /**
-     * Groupid
-     */
-    groupId: string;
-    /**
-     * Householdid
-     */
-    householdId: string;
-    /**
-     * Id
-     */
-    id: string;
-};
-
-/**
- * UpdateGroupPreferences
- */
-export type UpdateGroupPreferences = {
-    /**
-     * Privategroup
-     */
-    privateGroup?: boolean;
-    /**
-     * Showannouncements
-     */
-    showAnnouncements?: boolean;
-};
-
-/**
- * UpdateHouseholdAdmin
- */
-export type UpdateHouseholdAdmin = {
-    /**
-     * Groupid
-     */
-    groupId: string;
-    /**
-     * Name
-     */
-    name: string;
-    /**
-     * Id
-     */
-    id: string;
-    preferences?: UpdateHouseholdPreferences | null;
-};
-
-/**
- * UpdateHouseholdPreferences
- */
-export type UpdateHouseholdPreferences = {
-    /**
-     * Privatehousehold
-     */
-    privateHousehold?: boolean;
-    /**
-     * Showannouncements
-     */
-    showAnnouncements?: boolean;
-    /**
-     * Lockrecipeeditsfromotherhouseholds
-     */
-    lockRecipeEditsFromOtherHouseholds?: boolean;
-    /**
-     * Firstdayofweek
-     */
-    firstDayOfWeek?: number;
-    /**
-     * Recipepublic
-     */
-    recipePublic?: boolean;
-    /**
-     * Recipeshownutrition
-     */
-    recipeShowNutrition?: boolean;
-    /**
-     * Recipeshowassets
-     */
-    recipeShowAssets?: boolean;
-    /**
-     * Recipelandscapeview
-     */
-    recipeLandscapeView?: boolean;
-    /**
-     * Recipedisablecomments
-     */
-    recipeDisableComments?: boolean;
 };
 
 /**
@@ -6498,64 +6591,66 @@ export type UpdateImageResponse = {
 };
 
 /**
- * UpdatePlanEntry
- */
-export type UpdatePlanEntry = {
-    /**
-     * Date
-     */
-    date: string;
-    entryType?: PlanEntryType;
-    /**
-     * Title
-     */
-    title?: string;
-    /**
-     * Text
-     */
-    text?: string;
-    /**
-     * Recipeid
-     */
-    recipeId?: string | null;
-    /**
-     * Recipescale
-     */
-    recipeScale?: number;
-    /**
-     * Id
-     */
-    id: number;
-    /**
-     * Groupid
-     */
-    groupId: string;
-    /**
-     * Userid
-     */
-    userId: string;
-};
-
-/**
  * UserBase
  */
-export type UserBaseOutput = {
+export type UserBase = {
     /**
      * Id
      */
-    id: string;
+    id?: string | null;
     /**
      * Username
      */
     username?: string | null;
     /**
-     * Admin
-     */
-    admin: boolean;
-    /**
      * Fullname
      */
     fullName?: string | null;
+    /**
+     * Email
+     */
+    email: string;
+    authMethod?: AuthMethod;
+    /**
+     * Admin
+     */
+    admin?: boolean;
+    /**
+     * Group
+     */
+    group?: string | null;
+    /**
+     * Household
+     */
+    household?: string | null;
+    /**
+     * Advanced
+     */
+    advanced?: boolean;
+    /**
+     * Showannouncements
+     */
+    showAnnouncements?: boolean;
+    /**
+     * Lastreadannouncement
+     */
+    lastReadAnnouncement?: string | null;
+    /**
+     * Caninvite
+     */
+    canInvite?: boolean;
+    /**
+     * Canmanage
+     */
+    canManage?: boolean;
+    /**
+     * Canmanagehousehold
+     */
+    canManageHousehold?: boolean;
+    /**
+     * Canorganize
+     */
+    canOrganize?: boolean;
 };
 
 /**
@@ -6628,7 +6723,7 @@ export type UserIn = {
 /**
  * UserOut
  */
-export type UserOut = {
+export type UserOutInput = {
     /**
      * Id
      */
@@ -6705,7 +6800,94 @@ export type UserOut = {
     /**
      * Tokens
      */
-    tokens?: Array<LongLiveTokenOut> | null;
+    tokens?: Array<LongLiveTokenOutInput> | null;
+    /**
+     * Cachekey
+     */
+    cacheKey: string;
+};
+
+/**
+ * UserOut
+ */
+export type UserOutOutput = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Username
+     */
+    username: string | null;
+    /**
+     * Fullname
+     */
+    fullName: string | null;
+    /**
+     * Email
+     */
+    email: string;
+    authMethod: AuthMethod;
+    /**
+     * Admin
+     */
+    admin: boolean;
+    /**
+     * Group
+     */
+    group: string;
+    /**
+     * Household
+     */
+    household: string;
+    /**
+     * Advanced
+     */
+    advanced: boolean;
+    /**
+     * Showannouncements
+     */
+    showAnnouncements: boolean;
+    /**
+     * Lastreadannouncement
+     */
+    lastReadAnnouncement: string | null;
+    /**
+     * Caninvite
+     */
+    canInvite: boolean;
+    /**
+     * Canmanage
+     */
+    canManage: boolean;
+    /**
+     * Canmanagehousehold
+     */
+    canManageHousehold: boolean;
+    /**
+     * Canorganize
+     */
+    canOrganize: boolean;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Groupslug
+     */
+    groupSlug: string;
+    /**
+     * Householdid
+     */
+    householdId: string;
+    /**
+     * Householdslug
+     */
+    householdSlug: string;
+    /**
+     * Tokens
+     */
+    tokens: Array<LongLiveTokenOutOutput> | null;
     /**
      * Cachekey
      */
@@ -6719,31 +6901,31 @@ export type UserPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<UserOut>;
+    items: Array<UserOutOutput>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -6757,11 +6939,11 @@ export type UserRatingOut = {
     /**
      * Rating
      */
-    rating?: number | null;
+    rating: number | null;
     /**
      * Isfavorite
      */
-    isFavorite?: boolean;
+    isFavorite: boolean;
     /**
      * Userid
      */
@@ -6783,11 +6965,11 @@ export type UserRatingSummary = {
     /**
      * Rating
      */
-    rating?: number | null;
+    rating: number | null;
     /**
      * Isfavorite
      */
-    isFavorite?: boolean;
+    isFavorite: boolean;
 };
 
 /**
@@ -6822,6 +7004,60 @@ export type UserRatingsUserRatingSummary = {
      * Ratings
      */
     ratings: Array<UserRatingSummary>;
+};
+
+/**
+ * UserRegistrationCreate
+ */
+export type UserRegistrationCreate = {
+    /**
+     * Group
+     */
+    group?: string | null;
+    /**
+     * Household
+     */
+    household?: string | null;
+    /**
+     * Grouptoken
+     */
+    groupToken?: string | null;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Username
+     */
+    username: string;
+    /**
+     * Fullname
+     */
+    fullName: string;
+    /**
+     * Password
+     */
+    password: string;
+    /**
+     * Passwordconfirm
+     */
+    passwordConfirm: string;
+    /**
+     * Advanced
+     */
+    advanced?: boolean;
+    /**
+     * Private
+     */
+    private?: boolean;
+    /**
+     * Seeddata
+     */
+    seedData?: boolean;
+    /**
+     * Locale
+     */
+    locale?: string;
 };
 
 /**
@@ -6879,128 +7115,101 @@ export type ValidationError = {
 };
 
 /**
+ * WebhookCreate
+ */
+export type WebhookCreate = {
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Url
+     */
+    url?: string;
+    webhookType?: WebhookType;
+    /**
+     * Scheduledtime
+     */
+    scheduledTime: string;
+};
+
+/**
+ * WebhookOut
+ */
+export type WebhookOut = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Url
+     */
+    url: string;
+    webhookType: WebhookType;
+    /**
+     * Scheduledtime
+     */
+    scheduledTime: string;
+    /**
+     * Groupid
+     */
+    groupId: string;
+    /**
+     * Householdid
+     */
+    householdId: string;
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
  * WebhookPagination
  */
 export type WebhookPagination = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<ReadWebhook>;
+    items: Array<WebhookOut>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
  * WebhookType
  */
 export type WebhookType = 'mealplan';
-
-/**
- * UserBase
- */
-export type MealieSchemaRecipeRecipeCommentsUserBase = {
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * Username
-     */
-    username?: string | null;
-    /**
-     * Admin
-     */
-    admin: boolean;
-    /**
-     * Fullname
-     */
-    fullName?: string | null;
-};
-
-/**
- * UserBase
- */
-export type MealieSchemaUserUserUserBase = {
-    /**
-     * Id
-     */
-    id?: string | null;
-    /**
-     * Username
-     */
-    username?: string | null;
-    /**
-     * Fullname
-     */
-    fullName?: string | null;
-    /**
-     * Email
-     */
-    email: string;
-    authMethod?: AuthMethod;
-    /**
-     * Admin
-     */
-    admin?: boolean;
-    /**
-     * Group
-     */
-    group?: string | null;
-    /**
-     * Household
-     */
-    household?: string | null;
-    /**
-     * Advanced
-     */
-    advanced?: boolean;
-    /**
-     * Showannouncements
-     */
-    showAnnouncements?: boolean;
-    /**
-     * Lastreadannouncement
-     */
-    lastReadAnnouncement?: string | null;
-    /**
-     * Caninvite
-     */
-    canInvite?: boolean;
-    /**
-     * Canmanage
-     */
-    canManage?: boolean;
-    /**
-     * Canmanagehousehold
-     */
-    canManageHousehold?: boolean;
-    /**
-     * Canorganize
-     */
-    canOrganize?: boolean;
-};
 
 /**
  * AIProviderSettingsOut
@@ -7019,15 +7228,19 @@ export type AiProviderSettingsOutWritable = {
      */
     imageProviderId: string | null;
     /**
+     * Enrichnonaiimports
+     */
+    enrichNonAiImports: boolean;
+    /**
      * Providers
      */
     providers: Array<AiProviderSummary>;
 };
 
 /**
- * GroupInDB
+ * GroupOut
  */
-export type GroupInDbWritable = {
+export type GroupOutWritable = {
     /**
      * Name
      */
@@ -7043,21 +7256,21 @@ export type GroupInDbWritable = {
     /**
      * Categories
      */
-    categories?: Array<CategoryBase> | null;
+    categories: Array<CategoryOut> | null;
     /**
      * Webhooks
      */
-    webhooks?: Array<ReadWebhook>;
+    webhooks: Array<WebhookOut>;
     /**
      * Households
      */
-    households?: Array<GroupHouseholdSummary> | null;
+    households: Array<GroupHouseholdSummary> | null;
     /**
      * Users
      */
-    users?: Array<UserSummary> | null;
-    preferences?: ReadGroupPreferences | null;
-    aiProviderSettings?: AiProviderSettingsOutWritable | null;
+    users: Array<UserSummary> | null;
+    preferences: GroupPreferencesOut | null;
+    aiProviderSettings: AiProviderSettingsOutWritable | null;
 };
 
 /**
@@ -7067,31 +7280,31 @@ export type GroupPaginationWritable = {
     /**
      * Page
      */
-    page?: number;
+    page: number;
     /**
      * Per Page
      */
-    per_page?: number;
+    per_page: number;
     /**
      * Total
      */
-    total?: number;
+    total: number;
     /**
      * Total Pages
      */
-    total_pages?: number;
+    total_pages: number;
     /**
      * Items
      */
-    items: Array<GroupInDbWritable>;
+    items: Array<GroupOutWritable>;
     /**
      * Next
      */
-    next?: string | null;
+    next: string | null;
     /**
      * Previous
      */
-    previous?: string | null;
+    previous: string | null;
 };
 
 /**
@@ -7110,8 +7323,8 @@ export type GroupSummaryWritable = {
      * Slug
      */
     slug: string;
-    preferences?: ReadGroupPreferences | null;
-    aiProviderSettings?: AiProviderSettingsOutWritable | null;
+    preferences: GroupPreferencesOut | null;
+    aiProviderSettings: AiProviderSettingsOutWritable | null;
 };
 
 export type GetAppInfoApiAppAboutGetData = {
@@ -7324,7 +7537,7 @@ export type LogoutApiAuthLogoutPostResponses = {
 };
 
 export type RegisterNewUserApiUsersRegisterPostData = {
-    body: CreateUserRegistration;
+    body: UserRegistrationCreate;
     headers?: {
         /**
          * Accept-Language
@@ -7349,7 +7562,7 @@ export type RegisterNewUserApiUsersRegisterPostResponses = {
     /**
      * Successful Response
      */
-    201: UserOut;
+    201: UserOutOutput;
 };
 
 export type RegisterNewUserApiUsersRegisterPostResponse = RegisterNewUserApiUsersRegisterPostResponses[keyof RegisterNewUserApiUsersRegisterPostResponses];
@@ -7380,7 +7593,7 @@ export type GetLoggedInUserApiUsersSelfGetResponses = {
     /**
      * Successful Response
      */
-    200: UserOut;
+    200: UserOutOutput;
 };
 
 export type GetLoggedInUserApiUsersSelfGetResponse = GetLoggedInUserApiUsersSelfGetResponses[keyof GetLoggedInUserApiUsersSelfGetResponses];
@@ -7513,7 +7726,7 @@ export type UpdatePasswordApiUsersPasswordPutResponses = {
 };
 
 export type UpdateUserApiUsersItemIdPutData = {
-    body: MealieSchemaUserUserUserBase;
+    body: UserBase;
     headers?: {
         /**
          * Accept-Language
@@ -7943,7 +8156,7 @@ export type GetAllApiHouseholdsCookbooksGetResponses = {
 export type GetAllApiHouseholdsCookbooksGetResponse = GetAllApiHouseholdsCookbooksGetResponses[keyof GetAllApiHouseholdsCookbooksGetResponses];
 
 export type CreateOneApiHouseholdsCookbooksPostData = {
-    body: CreateCookBook;
+    body: CookBookCreate;
     headers?: {
         /**
          * Accept-Language
@@ -7968,7 +8181,7 @@ export type CreateOneApiHouseholdsCookbooksPostResponses = {
     /**
      * Successful Response
      */
-    201: ReadCookBook;
+    201: CookBookOut;
 };
 
 export type CreateOneApiHouseholdsCookbooksPostResponse = CreateOneApiHouseholdsCookbooksPostResponses[keyof CreateOneApiHouseholdsCookbooksPostResponses];
@@ -7977,7 +8190,7 @@ export type UpdateManyApiHouseholdsCookbooksPutData = {
     /**
      * Data
      */
-    body: Array<UpdateCookBook>;
+    body: Array<CookBookUpdate>;
     headers?: {
         /**
          * Accept-Language
@@ -8004,7 +8217,7 @@ export type UpdateManyApiHouseholdsCookbooksPutResponses = {
      *
      * Successful Response
      */
-    200: Array<ReadCookBook>;
+    200: Array<CookBookOut>;
 };
 
 export type UpdateManyApiHouseholdsCookbooksPutResponse = UpdateManyApiHouseholdsCookbooksPutResponses[keyof UpdateManyApiHouseholdsCookbooksPutResponses];
@@ -8040,7 +8253,7 @@ export type DeleteOneApiHouseholdsCookbooksItemIdDeleteResponses = {
     /**
      * Successful Response
      */
-    200: ReadCookBook;
+    200: CookBookOut;
 };
 
 export type DeleteOneApiHouseholdsCookbooksItemIdDeleteResponse = DeleteOneApiHouseholdsCookbooksItemIdDeleteResponses[keyof DeleteOneApiHouseholdsCookbooksItemIdDeleteResponses];
@@ -8076,13 +8289,13 @@ export type GetOneApiHouseholdsCookbooksItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: ReadCookBook;
+    200: CookBookOut;
 };
 
 export type GetOneApiHouseholdsCookbooksItemIdGetResponse = GetOneApiHouseholdsCookbooksItemIdGetResponses[keyof GetOneApiHouseholdsCookbooksItemIdGetResponses];
 
 export type UpdateOneApiHouseholdsCookbooksItemIdPutData = {
-    body: CreateCookBook;
+    body: CookBookCreate;
     headers?: {
         /**
          * Accept-Language
@@ -8112,10 +8325,49 @@ export type UpdateOneApiHouseholdsCookbooksItemIdPutResponses = {
     /**
      * Successful Response
      */
-    200: ReadCookBook;
+    200: CookBookOut;
 };
 
 export type UpdateOneApiHouseholdsCookbooksItemIdPutResponse = UpdateOneApiHouseholdsCookbooksItemIdPutResponses[keyof UpdateOneApiHouseholdsCookbooksItemIdPutResponses];
+
+export type GetOneAsPdfApiHouseholdsCookbooksItemIdPdfGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: {
+        /**
+         * Include Images
+         */
+        include_images?: boolean;
+    };
+    url: '/api/households/cookbooks/{item_id}/pdf';
+};
+
+export type GetOneAsPdfApiHouseholdsCookbooksItemIdPdfGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetOneAsPdfApiHouseholdsCookbooksItemIdPdfGetError = GetOneAsPdfApiHouseholdsCookbooksItemIdPdfGetErrors[keyof GetOneAsPdfApiHouseholdsCookbooksItemIdPdfGetErrors];
+
+export type GetOneAsPdfApiHouseholdsCookbooksItemIdPdfGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type GetAllApiHouseholdsEventsNotificationsGetData = {
     body?: never;
@@ -8407,7 +8659,7 @@ export type GetAllApiHouseholdsRecipeActionsGetResponses = {
 export type GetAllApiHouseholdsRecipeActionsGetResponse = GetAllApiHouseholdsRecipeActionsGetResponses[keyof GetAllApiHouseholdsRecipeActionsGetResponses];
 
 export type CreateOneApiHouseholdsRecipeActionsPostData = {
-    body: CreateGroupRecipeAction;
+    body: GroupRecipeActionCreate;
     headers?: {
         /**
          * Accept-Language
@@ -8510,7 +8762,7 @@ export type GetOneApiHouseholdsRecipeActionsItemIdGetResponses = {
 export type GetOneApiHouseholdsRecipeActionsItemIdGetResponse = GetOneApiHouseholdsRecipeActionsItemIdGetResponses[keyof GetOneApiHouseholdsRecipeActionsItemIdGetResponses];
 
 export type UpdateOneApiHouseholdsRecipeActionsItemIdPutData = {
-    body: SaveGroupRecipeAction;
+    body: GroupRecipeActionSave;
     headers?: {
         /**
          * Accept-Language
@@ -8609,7 +8861,7 @@ export type GetLoggedInUserHouseholdApiHouseholdsSelfGetResponses = {
     /**
      * Successful Response
      */
-    200: HouseholdInDb;
+    200: HouseholdOut;
 };
 
 export type GetLoggedInUserHouseholdApiHouseholdsSelfGetResponse = GetLoggedInUserHouseholdApiHouseholdsSelfGetResponses[keyof GetLoggedInUserHouseholdApiHouseholdsSelfGetResponses];
@@ -8733,13 +8985,13 @@ export type GetHouseholdPreferencesApiHouseholdsPreferencesGetResponses = {
     /**
      * Successful Response
      */
-    200: ReadHouseholdPreferences;
+    200: HouseholdPreferencesOut;
 };
 
 export type GetHouseholdPreferencesApiHouseholdsPreferencesGetResponse = GetHouseholdPreferencesApiHouseholdsPreferencesGetResponses[keyof GetHouseholdPreferencesApiHouseholdsPreferencesGetResponses];
 
 export type UpdateHouseholdPreferencesApiHouseholdsPreferencesPutData = {
-    body: UpdateHouseholdPreferences;
+    body: HouseholdPreferencesUpdate;
     headers?: {
         /**
          * Accept-Language
@@ -8764,7 +9016,7 @@ export type UpdateHouseholdPreferencesApiHouseholdsPreferencesPutResponses = {
     /**
      * Successful Response
      */
-    200: ReadHouseholdPreferences;
+    200: HouseholdPreferencesOut;
 };
 
 export type UpdateHouseholdPreferencesApiHouseholdsPreferencesPutResponse = UpdateHouseholdPreferencesApiHouseholdsPreferencesPutResponses[keyof UpdateHouseholdPreferencesApiHouseholdsPreferencesPutResponses];
@@ -8795,7 +9047,7 @@ export type SetMemberPermissionsApiHouseholdsPermissionsPutResponses = {
     /**
      * Successful Response
      */
-    200: UserOut;
+    200: UserOutOutput;
 };
 
 export type SetMemberPermissionsApiHouseholdsPermissionsPutResponse = SetMemberPermissionsApiHouseholdsPermissionsPutResponses[keyof SetMemberPermissionsApiHouseholdsPermissionsPutResponses];
@@ -8859,13 +9111,13 @@ export type GetInviteTokensApiHouseholdsInvitationsGetResponses = {
      *
      * Successful Response
      */
-    200: Array<ReadInviteToken>;
+    200: Array<InviteTokenOut>;
 };
 
 export type GetInviteTokensApiHouseholdsInvitationsGetResponse = GetInviteTokensApiHouseholdsInvitationsGetResponses[keyof GetInviteTokensApiHouseholdsInvitationsGetResponses];
 
 export type CreateInviteTokenApiHouseholdsInvitationsPostData = {
-    body: CreateInviteToken;
+    body: InviteTokenCreate;
     headers?: {
         /**
          * Accept-Language
@@ -8890,7 +9142,7 @@ export type CreateInviteTokenApiHouseholdsInvitationsPostResponses = {
     /**
      * Successful Response
      */
-    201: ReadInviteToken;
+    201: InviteTokenOut;
 };
 
 export type CreateInviteTokenApiHouseholdsInvitationsPostResponse = CreateInviteTokenApiHouseholdsInvitationsPostResponses[keyof CreateInviteTokenApiHouseholdsInvitationsPostResponses];
@@ -8921,7 +9173,7 @@ export type EmailInvitationApiHouseholdsInvitationsEmailPostResponses = {
     /**
      * Successful Response
      */
-    200: EmailInitationResponse;
+    200: EmailInvitationResponse;
 };
 
 export type EmailInvitationApiHouseholdsInvitationsEmailPostResponse = EmailInvitationApiHouseholdsInvitationsEmailPostResponses[keyof EmailInvitationApiHouseholdsInvitationsEmailPostResponses];
@@ -9644,7 +9896,7 @@ export type GetAllApiHouseholdsWebhooksGetResponses = {
 export type GetAllApiHouseholdsWebhooksGetResponse = GetAllApiHouseholdsWebhooksGetResponses[keyof GetAllApiHouseholdsWebhooksGetResponses];
 
 export type CreateOneApiHouseholdsWebhooksPostData = {
-    body: CreateWebhook;
+    body: WebhookCreate;
     headers?: {
         /**
          * Accept-Language
@@ -9669,7 +9921,7 @@ export type CreateOneApiHouseholdsWebhooksPostResponses = {
     /**
      * Successful Response
      */
-    201: ReadWebhook;
+    201: WebhookOut;
 };
 
 export type CreateOneApiHouseholdsWebhooksPostResponse = CreateOneApiHouseholdsWebhooksPostResponses[keyof CreateOneApiHouseholdsWebhooksPostResponses];
@@ -9734,7 +9986,7 @@ export type DeleteOneApiHouseholdsWebhooksItemIdDeleteResponses = {
     /**
      * Successful Response
      */
-    200: ReadWebhook;
+    200: WebhookOut;
 };
 
 export type DeleteOneApiHouseholdsWebhooksItemIdDeleteResponse = DeleteOneApiHouseholdsWebhooksItemIdDeleteResponses[keyof DeleteOneApiHouseholdsWebhooksItemIdDeleteResponses];
@@ -9770,13 +10022,13 @@ export type GetOneApiHouseholdsWebhooksItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: ReadWebhook;
+    200: WebhookOut;
 };
 
 export type GetOneApiHouseholdsWebhooksItemIdGetResponse = GetOneApiHouseholdsWebhooksItemIdGetResponses[keyof GetOneApiHouseholdsWebhooksItemIdGetResponses];
 
 export type UpdateOneApiHouseholdsWebhooksItemIdPutData = {
-    body: CreateWebhook;
+    body: WebhookCreate;
     headers?: {
         /**
          * Accept-Language
@@ -9806,7 +10058,7 @@ export type UpdateOneApiHouseholdsWebhooksItemIdPutResponses = {
     /**
      * Successful Response
      */
-    200: ReadWebhook;
+    200: WebhookOut;
 };
 
 export type UpdateOneApiHouseholdsWebhooksItemIdPutResponse = UpdateOneApiHouseholdsWebhooksItemIdPutResponses[keyof UpdateOneApiHouseholdsWebhooksItemIdPutResponses];
@@ -10067,7 +10319,7 @@ export type DeleteIcalTokenApiHouseholdsMealplansIcalDeleteResponses = {
     /**
      * Successful Response
      */
-    200: ReadMealPlanICalToken;
+    200: MealPlanICalTokenOut;
 };
 
 export type DeleteIcalTokenApiHouseholdsMealplansIcalDeleteResponse = DeleteIcalTokenApiHouseholdsMealplansIcalDeleteResponses[keyof DeleteIcalTokenApiHouseholdsMealplansIcalDeleteResponses];
@@ -10098,7 +10350,7 @@ export type GetIcalTokenApiHouseholdsMealplansIcalGetResponses = {
     /**
      * Successful Response
      */
-    200: ReadMealPlanICalToken;
+    200: MealPlanICalTokenOut;
 };
 
 export type GetIcalTokenApiHouseholdsMealplansIcalGetResponse = GetIcalTokenApiHouseholdsMealplansIcalGetResponses[keyof GetIcalTokenApiHouseholdsMealplansIcalGetResponses];
@@ -10129,7 +10381,7 @@ export type CreateIcalTokenApiHouseholdsMealplansIcalPostResponses = {
     /**
      * Successful Response
      */
-    200: ReadMealPlanICalToken;
+    200: MealPlanICalTokenOut;
 };
 
 export type CreateIcalTokenApiHouseholdsMealplansIcalPostResponse = CreateIcalTokenApiHouseholdsMealplansIcalPostResponses[keyof CreateIcalTokenApiHouseholdsMealplansIcalPostResponses];
@@ -10161,6 +10413,22 @@ export type GetMealplanIcalFeedApiHouseholdsMealplansIcalTokenGetData = {
          * Tz
          */
         tz?: string | null;
+        /**
+         * Lang
+         */
+        lang?: string | null;
+        /**
+         * Duration
+         */
+        duration?: number;
+        /**
+         * Summary
+         */
+        summary?: string;
+        /**
+         * Description
+         */
+        description?: string;
         /**
          * Breakfast
          */
@@ -10228,6 +10496,10 @@ export type GetAllApiHouseholdsMealplansGetData = {
          */
         end_date?: string | null;
         /**
+         * Include Week Entries
+         */
+        include_week_entries?: boolean;
+        /**
          * Orderby
          */
         orderBy?: string | null;
@@ -10275,7 +10547,7 @@ export type GetAllApiHouseholdsMealplansGetResponses = {
 export type GetAllApiHouseholdsMealplansGetResponse = GetAllApiHouseholdsMealplansGetResponses[keyof GetAllApiHouseholdsMealplansGetResponses];
 
 export type CreateOneApiHouseholdsMealplansPostData = {
-    body: CreatePlanEntry;
+    body: PlanEntryCreate;
     headers?: {
         /**
          * Accept-Language
@@ -10300,7 +10572,7 @@ export type CreateOneApiHouseholdsMealplansPostResponses = {
     /**
      * Successful Response
      */
-    201: ReadPlanEntry;
+    201: PlanEntryOut;
 };
 
 export type CreateOneApiHouseholdsMealplansPostResponse = CreateOneApiHouseholdsMealplansPostResponses[keyof CreateOneApiHouseholdsMealplansPostResponses];
@@ -10335,7 +10607,7 @@ export type GetTodaysMealsApiHouseholdsMealplansTodayGetResponses = {
 };
 
 export type CreateRandomMealApiHouseholdsMealplansRandomPostData = {
-    body: CreateRandomEntry;
+    body: RandomPlanEntryCreate;
     headers?: {
         /**
          * Accept-Language
@@ -10360,10 +10632,44 @@ export type CreateRandomMealApiHouseholdsMealplansRandomPostResponses = {
     /**
      * Successful Response
      */
-    200: ReadPlanEntry;
+    200: PlanEntryOut;
 };
 
 export type CreateRandomMealApiHouseholdsMealplansRandomPostResponse = CreateRandomMealApiHouseholdsMealplansRandomPostResponses[keyof CreateRandomMealApiHouseholdsMealplansRandomPostResponses];
+
+export type ReorderApiHouseholdsMealplansReorderPutData = {
+    /**
+     * Days
+     */
+    body: Array<PlanEntryReorderUpdate>;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/households/mealplans/reorder';
+};
+
+export type ReorderApiHouseholdsMealplansReorderPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ReorderApiHouseholdsMealplansReorderPutError = ReorderApiHouseholdsMealplansReorderPutErrors[keyof ReorderApiHouseholdsMealplansReorderPutErrors];
+
+export type ReorderApiHouseholdsMealplansReorderPutResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ReorderApiHouseholdsMealplansReorderPutResponse = ReorderApiHouseholdsMealplansReorderPutResponses[keyof ReorderApiHouseholdsMealplansReorderPutResponses];
 
 export type DeleteOneApiHouseholdsMealplansItemIdDeleteData = {
     body?: never;
@@ -10396,7 +10702,7 @@ export type DeleteOneApiHouseholdsMealplansItemIdDeleteResponses = {
     /**
      * Successful Response
      */
-    200: ReadPlanEntry;
+    200: PlanEntryOut;
 };
 
 export type DeleteOneApiHouseholdsMealplansItemIdDeleteResponse = DeleteOneApiHouseholdsMealplansItemIdDeleteResponses[keyof DeleteOneApiHouseholdsMealplansItemIdDeleteResponses];
@@ -10432,13 +10738,13 @@ export type GetOneApiHouseholdsMealplansItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: ReadPlanEntry;
+    200: PlanEntryOut;
 };
 
 export type GetOneApiHouseholdsMealplansItemIdGetResponse = GetOneApiHouseholdsMealplansItemIdGetResponses[keyof GetOneApiHouseholdsMealplansItemIdGetResponses];
 
 export type UpdateOneApiHouseholdsMealplansItemIdPutData = {
-    body: UpdatePlanEntry;
+    body: PlanEntryUpdate;
     headers?: {
         /**
          * Accept-Language
@@ -10468,7 +10774,7 @@ export type UpdateOneApiHouseholdsMealplansItemIdPutResponses = {
     /**
      * Successful Response
      */
-    200: ReadPlanEntry;
+    200: PlanEntryOut;
 };
 
 export type UpdateOneApiHouseholdsMealplansItemIdPutResponse = UpdateOneApiHouseholdsMealplansItemIdPutResponses[keyof UpdateOneApiHouseholdsMealplansItemIdPutResponses];
@@ -10744,6 +11050,109 @@ export type UpdateAiProviderSettingsApiGroupsAiProvidersSettingsPutResponses = {
 
 export type UpdateAiProviderSettingsApiGroupsAiProvidersSettingsPutResponse = UpdateAiProviderSettingsApiGroupsAiProvidersSettingsPutResponses[keyof UpdateAiProviderSettingsApiGroupsAiProvidersSettingsPutResponses];
 
+export type GetAiPromptsApiGroupsAiProvidersPromptsGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/groups/ai-providers/prompts';
+};
+
+export type GetAiPromptsApiGroupsAiProvidersPromptsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetAiPromptsApiGroupsAiProvidersPromptsGetError = GetAiPromptsApiGroupsAiProvidersPromptsGetErrors[keyof GetAiPromptsApiGroupsAiProvidersPromptsGetErrors];
+
+export type GetAiPromptsApiGroupsAiProvidersPromptsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiPromptsOut;
+};
+
+export type GetAiPromptsApiGroupsAiProvidersPromptsGetResponse = GetAiPromptsApiGroupsAiProvidersPromptsGetResponses[keyof GetAiPromptsApiGroupsAiProvidersPromptsGetResponses];
+
+export type DeleteAiPromptApiGroupsAiProvidersPromptsPromptNameDeleteData = {
+    body?: never;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path: {
+        /**
+         * Prompt Name
+         */
+        prompt_name: string;
+    };
+    query?: never;
+    url: '/api/groups/ai-providers/prompts/{prompt_name}';
+};
+
+export type DeleteAiPromptApiGroupsAiProvidersPromptsPromptNameDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteAiPromptApiGroupsAiProvidersPromptsPromptNameDeleteError = DeleteAiPromptApiGroupsAiProvidersPromptsPromptNameDeleteErrors[keyof DeleteAiPromptApiGroupsAiProvidersPromptsPromptNameDeleteErrors];
+
+export type DeleteAiPromptApiGroupsAiProvidersPromptsPromptNameDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiPromptsOut;
+};
+
+export type DeleteAiPromptApiGroupsAiProvidersPromptsPromptNameDeleteResponse = DeleteAiPromptApiGroupsAiProvidersPromptsPromptNameDeleteResponses[keyof DeleteAiPromptApiGroupsAiProvidersPromptsPromptNameDeleteResponses];
+
+export type UpdateAiPromptApiGroupsAiProvidersPromptsPromptNamePutData = {
+    body: AiPromptOverrideUpdate;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path: {
+        /**
+         * Prompt Name
+         */
+        prompt_name: string;
+    };
+    query?: never;
+    url: '/api/groups/ai-providers/prompts/{prompt_name}';
+};
+
+export type UpdateAiPromptApiGroupsAiProvidersPromptsPromptNamePutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateAiPromptApiGroupsAiProvidersPromptsPromptNamePutError = UpdateAiPromptApiGroupsAiProvidersPromptsPromptNamePutErrors[keyof UpdateAiPromptApiGroupsAiProvidersPromptsPromptNamePutErrors];
+
+export type UpdateAiPromptApiGroupsAiProvidersPromptsPromptNamePutResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiPromptsOut;
+};
+
+export type UpdateAiPromptApiGroupsAiProvidersPromptsPromptNamePutResponse = UpdateAiPromptApiGroupsAiProvidersPromptsPromptNamePutResponses[keyof UpdateAiPromptApiGroupsAiProvidersPromptsPromptNamePutResponses];
+
 export type GetAllHouseholdsApiGroupsHouseholdsGetData = {
     body?: never;
     headers?: {
@@ -10987,13 +11396,13 @@ export type GetGroupPreferencesApiGroupsPreferencesGetResponses = {
     /**
      * Successful Response
      */
-    200: ReadGroupPreferences;
+    200: GroupPreferencesOut;
 };
 
 export type GetGroupPreferencesApiGroupsPreferencesGetResponse = GetGroupPreferencesApiGroupsPreferencesGetResponses[keyof GetGroupPreferencesApiGroupsPreferencesGetResponses];
 
 export type UpdateGroupPreferencesApiGroupsPreferencesPutData = {
-    body: UpdateGroupPreferences;
+    body: GroupPreferencesUpdate;
     headers?: {
         /**
          * Accept-Language
@@ -11018,7 +11427,7 @@ export type UpdateGroupPreferencesApiGroupsPreferencesPutResponses = {
     /**
      * Successful Response
      */
-    200: ReadGroupPreferences;
+    200: GroupPreferencesOut;
 };
 
 export type UpdateGroupPreferencesApiGroupsPreferencesPutResponse = UpdateGroupPreferencesApiGroupsPreferencesPutResponses[keyof UpdateGroupPreferencesApiGroupsPreferencesPutResponses];
@@ -11589,6 +11998,45 @@ export type GetRecipeAsFormatApiRecipesSlugExportsGetResponses = {
     200: unknown;
 };
 
+export type GetRecipeAsPdfApiRecipesSlugExportsPdfGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: {
+        /**
+         * Include Images
+         */
+        include_images?: boolean;
+    };
+    url: '/api/recipes/{slug}/exports/pdf';
+};
+
+export type GetRecipeAsPdfApiRecipesSlugExportsPdfGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetRecipeAsPdfApiRecipesSlugExportsPdfGetError = GetRecipeAsPdfApiRecipesSlugExportsPdfGetErrors[keyof GetRecipeAsPdfApiRecipesSlugExportsPdfGetErrors];
+
+export type GetRecipeAsPdfApiRecipesSlugExportsPdfGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type TestParseRecipeUrlApiRecipesTestScrapeUrlPostData = {
     body: ScrapeRecipeTest;
     headers?: {
@@ -11805,7 +12253,7 @@ export type CreateRecipeWithAiStreamApiRecipesCreateAiStreamPostResponses = {
 };
 
 export type ParseRecipeUrlBulkApiRecipesCreateUrlBulkPostData = {
-    body: CreateRecipeByUrlBulk;
+    body: RecipeUrlBulkCreate;
     headers?: {
         /**
          * Accept-Language
@@ -11967,7 +12415,7 @@ export type PatchManyApiRecipesPatchData = {
     /**
      * Data
      */
-    body: Array<RecipeIn>;
+    body: Array<RecipeDraftInput>;
     headers?: {
         /**
          * Accept-Language
@@ -11990,13 +12438,17 @@ export type PatchManyApiRecipesPatchError = PatchManyApiRecipesPatchErrors[keyof
 
 export type PatchManyApiRecipesPatchResponses = {
     /**
+     * Response Patch Many Api Recipes Patch
+     *
      * Successful Response
      */
-    200: unknown;
+    200: Array<RecipeOut>;
 };
 
+export type PatchManyApiRecipesPatchResponse = PatchManyApiRecipesPatchResponses[keyof PatchManyApiRecipesPatchResponses];
+
 export type CreateOneApiRecipesPostData = {
-    body: CreateRecipe;
+    body: RecipeCreate;
     headers?: {
         /**
          * Accept-Language
@@ -12032,7 +12484,7 @@ export type UpdateManyApiRecipesPutData = {
     /**
      * Data
      */
-    body: Array<RecipeIn>;
+    body: Array<RecipeDraftInput>;
     headers?: {
         /**
          * Accept-Language
@@ -12055,10 +12507,14 @@ export type UpdateManyApiRecipesPutError = UpdateManyApiRecipesPutErrors[keyof U
 
 export type UpdateManyApiRecipesPutResponses = {
     /**
+     * Response Update Many Api Recipes Put
+     *
      * Successful Response
      */
-    200: unknown;
+    200: Array<RecipeOut>;
 };
+
+export type UpdateManyApiRecipesPutResponse = UpdateManyApiRecipesPutResponses[keyof UpdateManyApiRecipesPutResponses];
 
 export type SuggestRecipesApiRecipesSuggestionsGetData = {
     body?: never;
@@ -12172,8 +12628,10 @@ export type DeleteOneApiRecipesSlugDeleteResponses = {
     /**
      * Successful Response
      */
-    200: unknown;
+    200: RecipeOut;
 };
+
+export type DeleteOneApiRecipesSlugDeleteResponse = DeleteOneApiRecipesSlugDeleteResponses[keyof DeleteOneApiRecipesSlugDeleteResponses];
 
 export type GetOneApiRecipesSlugGetData = {
     body?: never;
@@ -12208,13 +12666,13 @@ export type GetOneApiRecipesSlugGetResponses = {
     /**
      * Successful Response
      */
-    200: RecipeOutput;
+    200: RecipeOut;
 };
 
 export type GetOneApiRecipesSlugGetResponse = GetOneApiRecipesSlugGetResponses[keyof GetOneApiRecipesSlugGetResponses];
 
 export type PatchOneApiRecipesSlugPatchData = {
-    body: RecipeIn;
+    body: RecipeDraftInput;
     headers?: {
         /**
          * Accept-Language
@@ -12244,11 +12702,13 @@ export type PatchOneApiRecipesSlugPatchResponses = {
     /**
      * Successful Response
      */
-    200: unknown;
+    200: RecipeOut;
 };
 
+export type PatchOneApiRecipesSlugPatchResponse = PatchOneApiRecipesSlugPatchResponses[keyof PatchOneApiRecipesSlugPatchResponses];
+
 export type UpdateOneApiRecipesSlugPutData = {
-    body: RecipeIn;
+    body: RecipeDraftInput;
     headers?: {
         /**
          * Accept-Language
@@ -12278,8 +12738,10 @@ export type UpdateOneApiRecipesSlugPutResponses = {
     /**
      * Successful Response
      */
-    200: unknown;
+    200: RecipeOut;
 };
+
+export type UpdateOneApiRecipesSlugPutResponse = UpdateOneApiRecipesSlugPutResponses[keyof UpdateOneApiRecipesSlugPutResponses];
 
 export type DuplicateOneApiRecipesSlugDuplicatePostData = {
     body: RecipeDuplicate;
@@ -12312,7 +12774,7 @@ export type DuplicateOneApiRecipesSlugDuplicatePostResponses = {
     /**
      * Successful Response
      */
-    201: RecipeOutput;
+    201: RecipeOut;
 };
 
 export type DuplicateOneApiRecipesSlugDuplicatePostResponse = DuplicateOneApiRecipesSlugDuplicatePostResponses[keyof DuplicateOneApiRecipesSlugDuplicatePostResponses];
@@ -12348,8 +12810,10 @@ export type UpdateLastMadeApiRecipesSlugLastMadePatchResponses = {
     /**
      * Successful Response
      */
-    200: unknown;
+    200: RecipeOut;
 };
+
+export type UpdateLastMadeApiRecipesSlugLastMadePatchResponse = UpdateLastMadeApiRecipesSlugLastMadePatchResponses[keyof UpdateLastMadeApiRecipesSlugLastMadePatchResponses];
 
 export type DeleteRecipeImageApiRecipesSlugImageDeleteData = {
     body?: never;
@@ -12835,7 +13299,7 @@ export type GetSharedRecipeApiRecipesSharedTokenIdGetResponses = {
     /**
      * Successful Response
      */
-    200: RecipeOutput;
+    200: RecipeOut;
 };
 
 export type GetSharedRecipeApiRecipesSharedTokenIdGetResponse = GetSharedRecipeApiRecipesSharedTokenIdGetResponses[keyof GetSharedRecipeApiRecipesSharedTokenIdGetResponses];
@@ -13156,13 +13620,13 @@ export type GetAllApiOrganizersCategoriesGetResponses = {
     /**
      * Successful Response
      */
-    200: RecipeCategoryPagination;
+    200: CategoryPagination;
 };
 
 export type GetAllApiOrganizersCategoriesGetResponse = GetAllApiOrganizersCategoriesGetResponses[keyof GetAllApiOrganizersCategoriesGetResponses];
 
 export type CreateOneApiOrganizersCategoriesPostData = {
-    body: CategoryIn;
+    body: CategoryCreate;
     headers?: {
         /**
          * Accept-Language
@@ -13187,8 +13651,10 @@ export type CreateOneApiOrganizersCategoriesPostResponses = {
     /**
      * Successful Response
      */
-    201: unknown;
+    201: CategoryOut;
 };
+
+export type CreateOneApiOrganizersCategoriesPostResponse = CreateOneApiOrganizersCategoriesPostResponses[keyof CreateOneApiOrganizersCategoriesPostResponses];
 
 export type GetAllEmptyApiOrganizersCategoriesEmptyGetData = {
     body?: never;
@@ -13218,13 +13684,13 @@ export type GetAllEmptyApiOrganizersCategoriesEmptyGetResponses = {
      *
      * Successful Response
      */
-    200: Array<CategoryBase>;
+    200: Array<CategoryOut>;
 };
 
 export type GetAllEmptyApiOrganizersCategoriesEmptyGetResponse = GetAllEmptyApiOrganizersCategoriesEmptyGetResponses[keyof GetAllEmptyApiOrganizersCategoriesEmptyGetResponses];
 
 export type MergeCategoriesApiOrganizersCategoriesMergePostData = {
-    body: CategoryMerge;
+    body: OrganizerMerge;
     headers?: {
         /**
          * Accept-Language
@@ -13319,13 +13785,13 @@ export type GetOneApiOrganizersCategoriesItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: CategorySummary;
+    200: CategoryOut;
 };
 
 export type GetOneApiOrganizersCategoriesItemIdGetResponse = GetOneApiOrganizersCategoriesItemIdGetResponses[keyof GetOneApiOrganizersCategoriesItemIdGetResponses];
 
 export type UpdateOneApiOrganizersCategoriesItemIdPutData = {
-    body: CategoryIn;
+    body: CategoryCreate;
     headers?: {
         /**
          * Accept-Language
@@ -13355,7 +13821,7 @@ export type UpdateOneApiOrganizersCategoriesItemIdPutResponses = {
     /**
      * Successful Response
      */
-    200: CategorySummary;
+    200: CategoryOut;
 };
 
 export type UpdateOneApiOrganizersCategoriesItemIdPutResponse = UpdateOneApiOrganizersCategoriesItemIdPutResponses[keyof UpdateOneApiOrganizersCategoriesItemIdPutResponses];
@@ -13391,8 +13857,10 @@ export type GetOneBySlugApiOrganizersCategoriesSlugCategorySlugGetResponses = {
     /**
      * Successful Response
      */
-    200: unknown;
+    200: CategoryWithRecipes;
 };
+
+export type GetOneBySlugApiOrganizersCategoriesSlugCategorySlugGetResponse = GetOneBySlugApiOrganizersCategoriesSlugCategorySlugGetResponses[keyof GetOneBySlugApiOrganizersCategoriesSlugCategorySlugGetResponses];
 
 export type GetAllApiOrganizersTagsGetData = {
     body?: never;
@@ -13450,13 +13918,13 @@ export type GetAllApiOrganizersTagsGetResponses = {
     /**
      * Successful Response
      */
-    200: RecipeTagPagination;
+    200: TagPagination;
 };
 
 export type GetAllApiOrganizersTagsGetResponse = GetAllApiOrganizersTagsGetResponses[keyof GetAllApiOrganizersTagsGetResponses];
 
 export type CreateOneApiOrganizersTagsPostData = {
-    body: TagIn;
+    body: TagCreate;
     headers?: {
         /**
          * Accept-Language
@@ -13481,8 +13949,10 @@ export type CreateOneApiOrganizersTagsPostResponses = {
     /**
      * Successful Response
      */
-    201: unknown;
+    201: TagOut;
 };
+
+export type CreateOneApiOrganizersTagsPostResponse = CreateOneApiOrganizersTagsPostResponses[keyof CreateOneApiOrganizersTagsPostResponses];
 
 export type GetEmptyTagsApiOrganizersTagsEmptyGetData = {
     body?: never;
@@ -13508,13 +13978,17 @@ export type GetEmptyTagsApiOrganizersTagsEmptyGetError = GetEmptyTagsApiOrganize
 
 export type GetEmptyTagsApiOrganizersTagsEmptyGetResponses = {
     /**
+     * Response Get Empty Tags Api Organizers Tags Empty Get
+     *
      * Successful Response
      */
-    200: unknown;
+    200: Array<TagOut>;
 };
 
+export type GetEmptyTagsApiOrganizersTagsEmptyGetResponse = GetEmptyTagsApiOrganizersTagsEmptyGetResponses[keyof GetEmptyTagsApiOrganizersTagsEmptyGetResponses];
+
 export type MergeTagsApiOrganizersTagsMergePostData = {
-    body: TagMerge;
+    body: OrganizerMerge;
     headers?: {
         /**
          * Accept-Language
@@ -13609,13 +14083,13 @@ export type GetOneApiOrganizersTagsItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: RecipeTagResponse;
+    200: TagWithRecipes;
 };
 
 export type GetOneApiOrganizersTagsItemIdGetResponse = GetOneApiOrganizersTagsItemIdGetResponses[keyof GetOneApiOrganizersTagsItemIdGetResponses];
 
 export type UpdateOneApiOrganizersTagsItemIdPutData = {
-    body: TagIn;
+    body: TagCreate;
     headers?: {
         /**
          * Accept-Language
@@ -13645,7 +14119,7 @@ export type UpdateOneApiOrganizersTagsItemIdPutResponses = {
     /**
      * Successful Response
      */
-    200: RecipeTagResponse;
+    200: TagWithRecipes;
 };
 
 export type UpdateOneApiOrganizersTagsItemIdPutResponse = UpdateOneApiOrganizersTagsItemIdPutResponses[keyof UpdateOneApiOrganizersTagsItemIdPutResponses];
@@ -13681,7 +14155,7 @@ export type GetOneBySlugApiOrganizersTagsSlugTagSlugGetResponses = {
     /**
      * Successful Response
      */
-    200: RecipeTagResponse;
+    200: TagWithRecipes;
 };
 
 export type GetOneBySlugApiOrganizersTagsSlugTagSlugGetResponse = GetOneBySlugApiOrganizersTagsSlugTagSlugGetResponses[keyof GetOneBySlugApiOrganizersTagsSlugTagSlugGetResponses];
@@ -13742,13 +14216,13 @@ export type GetAllApiOrganizersToolsGetResponses = {
     /**
      * Successful Response
      */
-    200: RecipeToolPagination;
+    200: ToolPagination;
 };
 
 export type GetAllApiOrganizersToolsGetResponse = GetAllApiOrganizersToolsGetResponses[keyof GetAllApiOrganizersToolsGetResponses];
 
 export type CreateOneApiOrganizersToolsPostData = {
-    body: RecipeToolCreate;
+    body: ToolCreate;
     headers?: {
         /**
          * Accept-Language
@@ -13773,7 +14247,7 @@ export type CreateOneApiOrganizersToolsPostResponses = {
     /**
      * Successful Response
      */
-    201: RecipeTool;
+    201: ToolOut;
 };
 
 export type CreateOneApiOrganizersToolsPostResponse = CreateOneApiOrganizersToolsPostResponses[keyof CreateOneApiOrganizersToolsPostResponses];
@@ -13806,13 +14280,13 @@ export type GetAllEmptyApiOrganizersToolsEmptyGetResponses = {
      *
      * Successful Response
      */
-    200: Array<RecipeToolOut>;
+    200: Array<ToolOut>;
 };
 
 export type GetAllEmptyApiOrganizersToolsEmptyGetResponse = GetAllEmptyApiOrganizersToolsEmptyGetResponses[keyof GetAllEmptyApiOrganizersToolsEmptyGetResponses];
 
 export type MergeToolsApiOrganizersToolsMergePostData = {
-    body: RecipeToolMerge;
+    body: OrganizerMerge;
     headers?: {
         /**
          * Accept-Language
@@ -13837,7 +14311,7 @@ export type MergeToolsApiOrganizersToolsMergePostResponses = {
     /**
      * Successful Response
      */
-    200: RecipeToolOut;
+    200: ToolOut;
 };
 
 export type MergeToolsApiOrganizersToolsMergePostResponse = MergeToolsApiOrganizersToolsMergePostResponses[keyof MergeToolsApiOrganizersToolsMergePostResponses];
@@ -13873,7 +14347,7 @@ export type DeleteOneApiOrganizersToolsItemIdDeleteResponses = {
     /**
      * Successful Response
      */
-    200: RecipeTool;
+    200: ToolOut;
 };
 
 export type DeleteOneApiOrganizersToolsItemIdDeleteResponse = DeleteOneApiOrganizersToolsItemIdDeleteResponses[keyof DeleteOneApiOrganizersToolsItemIdDeleteResponses];
@@ -13909,13 +14383,13 @@ export type GetOneApiOrganizersToolsItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: RecipeTool;
+    200: ToolOut;
 };
 
 export type GetOneApiOrganizersToolsItemIdGetResponse = GetOneApiOrganizersToolsItemIdGetResponses[keyof GetOneApiOrganizersToolsItemIdGetResponses];
 
 export type UpdateOneApiOrganizersToolsItemIdPutData = {
-    body: RecipeToolCreate;
+    body: ToolCreate;
     headers?: {
         /**
          * Accept-Language
@@ -13945,7 +14419,7 @@ export type UpdateOneApiOrganizersToolsItemIdPutResponses = {
     /**
      * Successful Response
      */
-    200: RecipeTool;
+    200: ToolOut;
 };
 
 export type UpdateOneApiOrganizersToolsItemIdPutResponse = UpdateOneApiOrganizersToolsItemIdPutResponses[keyof UpdateOneApiOrganizersToolsItemIdPutResponses];
@@ -13981,7 +14455,7 @@ export type GetOneBySlugApiOrganizersToolsSlugToolSlugGetResponses = {
     /**
      * Successful Response
      */
-    200: RecipeToolResponse;
+    200: ToolWithRecipes;
 };
 
 export type GetOneBySlugApiOrganizersToolsSlugToolSlugGetResponse = GetOneBySlugApiOrganizersToolsSlugToolSlugGetResponses[keyof GetOneBySlugApiOrganizersToolsSlugToolSlugGetResponses];
@@ -14050,7 +14524,7 @@ export type CreateOneApiSharedRecipesPostResponses = {
     /**
      * Successful Response
      */
-    201: RecipeShareToken;
+    201: RecipeShareTokenOut;
 };
 
 export type CreateOneApiSharedRecipesPostResponse = CreateOneApiSharedRecipesPostResponses[keyof CreateOneApiSharedRecipesPostResponses];
@@ -14120,7 +14594,7 @@ export type GetOneApiSharedRecipesItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: RecipeShareToken;
+    200: RecipeShareTokenOut;
 };
 
 export type GetOneApiSharedRecipesItemIdGetResponse = GetOneApiSharedRecipesItemIdGetResponses[keyof GetOneApiSharedRecipesItemIdGetResponses];
@@ -14447,7 +14921,7 @@ export type GetAllApiFoodsGetResponses = {
 export type GetAllApiFoodsGetResponse = GetAllApiFoodsGetResponses[keyof GetAllApiFoodsGetResponses];
 
 export type CreateOneApiFoodsPostData = {
-    body: CreateIngredientFood;
+    body: IngredientFoodCreate;
     headers?: {
         /**
          * Accept-Language
@@ -14472,7 +14946,7 @@ export type CreateOneApiFoodsPostResponses = {
     /**
      * Successful Response
      */
-    201: IngredientFoodOutput;
+    201: IngredientFoodOutOutput;
 };
 
 export type CreateOneApiFoodsPostResponse = CreateOneApiFoodsPostResponses[keyof CreateOneApiFoodsPostResponses];
@@ -14505,13 +14979,13 @@ export type GetAllEmptyApiFoodsEmptyGetResponses = {
      *
      * Successful Response
      */
-    200: Array<IngredientFoodOutput>;
+    200: Array<IngredientFoodOutOutput>;
 };
 
 export type GetAllEmptyApiFoodsEmptyGetResponse = GetAllEmptyApiFoodsEmptyGetResponses[keyof GetAllEmptyApiFoodsEmptyGetResponses];
 
 export type MergeOneApiFoodsMergePutData = {
-    body: MergeFood;
+    body: IngredientFoodMerge;
     headers?: {
         /**
          * Accept-Language
@@ -14572,7 +15046,7 @@ export type DeleteOneApiFoodsItemIdDeleteResponses = {
     /**
      * Successful Response
      */
-    200: IngredientFoodOutput;
+    200: IngredientFoodOutOutput;
 };
 
 export type DeleteOneApiFoodsItemIdDeleteResponse = DeleteOneApiFoodsItemIdDeleteResponses[keyof DeleteOneApiFoodsItemIdDeleteResponses];
@@ -14608,13 +15082,13 @@ export type GetOneApiFoodsItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: IngredientFoodOutput;
+    200: IngredientFoodOutOutput;
 };
 
 export type GetOneApiFoodsItemIdGetResponse = GetOneApiFoodsItemIdGetResponses[keyof GetOneApiFoodsItemIdGetResponses];
 
 export type UpdateOneApiFoodsItemIdPutData = {
-    body: CreateIngredientFood;
+    body: IngredientFoodCreate;
     headers?: {
         /**
          * Accept-Language
@@ -14644,7 +15118,7 @@ export type UpdateOneApiFoodsItemIdPutResponses = {
     /**
      * Successful Response
      */
-    200: IngredientFoodOutput;
+    200: IngredientFoodOutOutput;
 };
 
 export type UpdateOneApiFoodsItemIdPutResponse = UpdateOneApiFoodsItemIdPutResponses[keyof UpdateOneApiFoodsItemIdPutResponses];
@@ -14711,7 +15185,7 @@ export type GetAllApiUnitsGetResponses = {
 export type GetAllApiUnitsGetResponse = GetAllApiUnitsGetResponses[keyof GetAllApiUnitsGetResponses];
 
 export type CreateOneApiUnitsPostData = {
-    body: CreateIngredientUnit;
+    body: IngredientUnitCreate;
     headers?: {
         /**
          * Accept-Language
@@ -14736,13 +15210,13 @@ export type CreateOneApiUnitsPostResponses = {
     /**
      * Successful Response
      */
-    201: IngredientUnitOutput;
+    201: IngredientUnitOutOutput;
 };
 
 export type CreateOneApiUnitsPostResponse = CreateOneApiUnitsPostResponses[keyof CreateOneApiUnitsPostResponses];
 
 export type MergeOneApiUnitsMergePutData = {
-    body: MergeUnit;
+    body: IngredientUnitMerge;
     headers?: {
         /**
          * Accept-Language
@@ -14803,7 +15277,7 @@ export type DeleteOneApiUnitsItemIdDeleteResponses = {
     /**
      * Successful Response
      */
-    200: IngredientUnitOutput;
+    200: IngredientUnitOutOutput;
 };
 
 export type DeleteOneApiUnitsItemIdDeleteResponse = DeleteOneApiUnitsItemIdDeleteResponses[keyof DeleteOneApiUnitsItemIdDeleteResponses];
@@ -14839,13 +15313,13 @@ export type GetOneApiUnitsItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: IngredientUnitOutput;
+    200: IngredientUnitOutOutput;
 };
 
 export type GetOneApiUnitsItemIdGetResponse = GetOneApiUnitsItemIdGetResponses[keyof GetOneApiUnitsItemIdGetResponses];
 
 export type UpdateOneApiUnitsItemIdPutData = {
-    body: CreateIngredientUnit;
+    body: IngredientUnitCreate;
     headers?: {
         /**
          * Accept-Language
@@ -14875,7 +15349,7 @@ export type UpdateOneApiUnitsItemIdPutResponses = {
     /**
      * Successful Response
      */
-    200: IngredientUnitOutput;
+    200: IngredientUnitOutOutput;
 };
 
 export type UpdateOneApiUnitsItemIdPutResponse = UpdateOneApiUnitsItemIdPutResponses[keyof UpdateOneApiUnitsItemIdPutResponses];
@@ -15056,7 +15530,7 @@ export type CreateOneApiAdminUsersPostResponses = {
     /**
      * Successful Response
      */
-    201: UserOut;
+    201: UserOutOutput;
 };
 
 export type CreateOneApiAdminUsersPostResponse = CreateOneApiAdminUsersPostResponses[keyof CreateOneApiAdminUsersPostResponses];
@@ -15128,7 +15602,7 @@ export type DeleteOneApiAdminUsersItemIdDeleteResponses = {
     /**
      * Successful Response
      */
-    200: UserOut;
+    200: UserOutOutput;
 };
 
 export type DeleteOneApiAdminUsersItemIdDeleteResponse = DeleteOneApiAdminUsersItemIdDeleteResponses[keyof DeleteOneApiAdminUsersItemIdDeleteResponses];
@@ -15164,13 +15638,13 @@ export type GetOneApiAdminUsersItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: UserOut;
+    200: UserOutOutput;
 };
 
 export type GetOneApiAdminUsersItemIdGetResponse = GetOneApiAdminUsersItemIdGetResponses[keyof GetOneApiAdminUsersItemIdGetResponses];
 
 export type UpdateOneApiAdminUsersItemIdPutData = {
-    body: UserOut;
+    body: UserOutInput;
     headers?: {
         /**
          * Accept-Language
@@ -15200,7 +15674,7 @@ export type UpdateOneApiAdminUsersItemIdPutResponses = {
     /**
      * Successful Response
      */
-    200: UserOut;
+    200: UserOutOutput;
 };
 
 export type UpdateOneApiAdminUsersItemIdPutResponse = UpdateOneApiAdminUsersItemIdPutResponses[keyof UpdateOneApiAdminUsersItemIdPutResponses];
@@ -15319,7 +15793,7 @@ export type CreateOneApiAdminHouseholdsPostResponses = {
     /**
      * Successful Response
      */
-    201: HouseholdInDb;
+    201: HouseholdOut;
 };
 
 export type CreateOneApiAdminHouseholdsPostResponse = CreateOneApiAdminHouseholdsPostResponses[keyof CreateOneApiAdminHouseholdsPostResponses];
@@ -15355,7 +15829,7 @@ export type DeleteOneApiAdminHouseholdsItemIdDeleteResponses = {
     /**
      * Successful Response
      */
-    200: HouseholdInDb;
+    200: HouseholdOut;
 };
 
 export type DeleteOneApiAdminHouseholdsItemIdDeleteResponse = DeleteOneApiAdminHouseholdsItemIdDeleteResponses[keyof DeleteOneApiAdminHouseholdsItemIdDeleteResponses];
@@ -15391,13 +15865,13 @@ export type GetOneApiAdminHouseholdsItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: HouseholdInDb;
+    200: HouseholdOut;
 };
 
 export type GetOneApiAdminHouseholdsItemIdGetResponse = GetOneApiAdminHouseholdsItemIdGetResponses[keyof GetOneApiAdminHouseholdsItemIdGetResponses];
 
 export type UpdateOneApiAdminHouseholdsItemIdPutData = {
-    body: UpdateHouseholdAdmin;
+    body: HouseholdAdminUpdate;
     headers?: {
         /**
          * Accept-Language
@@ -15427,7 +15901,7 @@ export type UpdateOneApiAdminHouseholdsItemIdPutResponses = {
     /**
      * Successful Response
      */
-    200: HouseholdInDb;
+    200: HouseholdOut;
 };
 
 export type UpdateOneApiAdminHouseholdsItemIdPutResponse = UpdateOneApiAdminHouseholdsItemIdPutResponses[keyof UpdateOneApiAdminHouseholdsItemIdPutResponses];
@@ -15515,7 +15989,7 @@ export type CreateOneApiAdminGroupsPostResponses = {
     /**
      * Successful Response
      */
-    201: GroupInDb;
+    201: GroupOut;
 };
 
 export type CreateOneApiAdminGroupsPostResponse = CreateOneApiAdminGroupsPostResponses[keyof CreateOneApiAdminGroupsPostResponses];
@@ -15551,7 +16025,7 @@ export type DeleteOneApiAdminGroupsItemIdDeleteResponses = {
     /**
      * Successful Response
      */
-    200: GroupInDb;
+    200: GroupOut;
 };
 
 export type DeleteOneApiAdminGroupsItemIdDeleteResponse = DeleteOneApiAdminGroupsItemIdDeleteResponses[keyof DeleteOneApiAdminGroupsItemIdDeleteResponses];
@@ -15587,7 +16061,7 @@ export type GetOneApiAdminGroupsItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: GroupInDb;
+    200: GroupOut;
 };
 
 export type GetOneApiAdminGroupsItemIdGetResponse = GetOneApiAdminGroupsItemIdGetResponses[keyof GetOneApiAdminGroupsItemIdGetResponses];
@@ -15623,7 +16097,7 @@ export type UpdateOneApiAdminGroupsItemIdPutResponses = {
     /**
      * Successful Response
      */
-    200: GroupInDb;
+    200: GroupOut;
 };
 
 export type UpdateOneApiAdminGroupsItemIdPutResponse = UpdateOneApiAdminGroupsItemIdPutResponses[keyof UpdateOneApiAdminGroupsItemIdPutResponses];
@@ -15783,6 +16257,122 @@ export type UpdateAiProviderApiAdminGroupsGroupIdAiProvidersProvidersProviderIdP
 };
 
 export type UpdateAiProviderApiAdminGroupsGroupIdAiProvidersProvidersProviderIdPutResponse = UpdateAiProviderApiAdminGroupsGroupIdAiProvidersProvidersProviderIdPutResponses[keyof UpdateAiProviderApiAdminGroupsGroupIdAiProvidersProvidersProviderIdPutResponses];
+
+export type GetAiPromptsApiAdminGroupsGroupIdAiProvidersPromptsGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path: {
+        /**
+         * Group Id
+         */
+        group_id: string;
+    };
+    query?: never;
+    url: '/api/admin/groups/{group_id}/ai-providers/prompts';
+};
+
+export type GetAiPromptsApiAdminGroupsGroupIdAiProvidersPromptsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetAiPromptsApiAdminGroupsGroupIdAiProvidersPromptsGetError = GetAiPromptsApiAdminGroupsGroupIdAiProvidersPromptsGetErrors[keyof GetAiPromptsApiAdminGroupsGroupIdAiProvidersPromptsGetErrors];
+
+export type GetAiPromptsApiAdminGroupsGroupIdAiProvidersPromptsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiPromptsOut;
+};
+
+export type GetAiPromptsApiAdminGroupsGroupIdAiProvidersPromptsGetResponse = GetAiPromptsApiAdminGroupsGroupIdAiProvidersPromptsGetResponses[keyof GetAiPromptsApiAdminGroupsGroupIdAiProvidersPromptsGetResponses];
+
+export type DeleteAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNameDeleteData = {
+    body?: never;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path: {
+        /**
+         * Group Id
+         */
+        group_id: string;
+        /**
+         * Prompt Name
+         */
+        prompt_name: string;
+    };
+    query?: never;
+    url: '/api/admin/groups/{group_id}/ai-providers/prompts/{prompt_name}';
+};
+
+export type DeleteAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNameDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNameDeleteError = DeleteAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNameDeleteErrors[keyof DeleteAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNameDeleteErrors];
+
+export type DeleteAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNameDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiPromptsOut;
+};
+
+export type DeleteAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNameDeleteResponse = DeleteAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNameDeleteResponses[keyof DeleteAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNameDeleteResponses];
+
+export type UpdateAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNamePutData = {
+    body: AiPromptOverrideUpdate;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path: {
+        /**
+         * Group Id
+         */
+        group_id: string;
+        /**
+         * Prompt Name
+         */
+        prompt_name: string;
+    };
+    query?: never;
+    url: '/api/admin/groups/{group_id}/ai-providers/prompts/{prompt_name}';
+};
+
+export type UpdateAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNamePutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNamePutError = UpdateAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNamePutErrors[keyof UpdateAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNamePutErrors];
+
+export type UpdateAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNamePutResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiPromptsOut;
+};
+
+export type UpdateAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNamePutResponse = UpdateAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNamePutResponses[keyof UpdateAiPromptApiAdminGroupsGroupIdAiProvidersPromptsPromptNamePutResponses];
 
 export type CheckEmailConfigApiAdminEmailGetData = {
     body?: never;
@@ -16299,7 +16889,7 @@ export type GetAllApiExploreGroupsGroupSlugFoodsGetResponses = {
     /**
      * Successful Response
      */
-    200: PaginationBaseIngredientFood;
+    200: PaginationBaseIngredientFoodOut;
 };
 
 export type GetAllApiExploreGroupsGroupSlugFoodsGetResponse = GetAllApiExploreGroupsGroupSlugFoodsGetResponses[keyof GetAllApiExploreGroupsGroupSlugFoodsGetResponses];
@@ -16339,7 +16929,7 @@ export type GetOneApiExploreGroupsGroupSlugFoodsItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: IngredientFoodOutput;
+    200: IngredientFoodOutOutput;
 };
 
 export type GetOneApiExploreGroupsGroupSlugFoodsItemIdGetResponse = GetOneApiExploreGroupsGroupSlugFoodsItemIdGetResponses[keyof GetOneApiExploreGroupsGroupSlugFoodsItemIdGetResponses];
@@ -16446,6 +17036,112 @@ export type GetHouseholdApiExploreGroupsGroupSlugHouseholdsHouseholdSlugGetRespo
 
 export type GetHouseholdApiExploreGroupsGroupSlugHouseholdsHouseholdSlugGetResponse = GetHouseholdApiExploreGroupsGroupSlugHouseholdsHouseholdSlugGetResponses[keyof GetHouseholdApiExploreGroupsGroupSlugHouseholdsHouseholdSlugGetResponses];
 
+export type GetAllApiExploreGroupsGroupSlugLabelsGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path: {
+        /**
+         * Group Slug
+         */
+        group_slug: string;
+    };
+    query?: {
+        /**
+         * Search
+         */
+        search?: string | null;
+        /**
+         * Orderby
+         */
+        orderBy?: string | null;
+        /**
+         * Orderbynullposition
+         */
+        orderByNullPosition?: OrderByNullPosition | null;
+        orderDirection?: OrderDirection;
+        /**
+         * Queryfilter
+         */
+        queryFilter?: string | null;
+        /**
+         * Paginationseed
+         */
+        paginationSeed?: string | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Perpage
+         */
+        perPage?: number;
+    };
+    url: '/api/explore/groups/{group_slug}/labels';
+};
+
+export type GetAllApiExploreGroupsGroupSlugLabelsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetAllApiExploreGroupsGroupSlugLabelsGetError = GetAllApiExploreGroupsGroupSlugLabelsGetErrors[keyof GetAllApiExploreGroupsGroupSlugLabelsGetErrors];
+
+export type GetAllApiExploreGroupsGroupSlugLabelsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PaginationBaseMultiPurposeLabelSummary;
+};
+
+export type GetAllApiExploreGroupsGroupSlugLabelsGetResponse = GetAllApiExploreGroupsGroupSlugLabelsGetResponses[keyof GetAllApiExploreGroupsGroupSlugLabelsGetResponses];
+
+export type GetOneApiExploreGroupsGroupSlugLabelsItemIdGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+        /**
+         * Group Slug
+         */
+        group_slug: string;
+    };
+    query?: never;
+    url: '/api/explore/groups/{group_slug}/labels/{item_id}';
+};
+
+export type GetOneApiExploreGroupsGroupSlugLabelsItemIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetOneApiExploreGroupsGroupSlugLabelsItemIdGetError = GetOneApiExploreGroupsGroupSlugLabelsItemIdGetErrors[keyof GetOneApiExploreGroupsGroupSlugLabelsItemIdGetErrors];
+
+export type GetOneApiExploreGroupsGroupSlugLabelsItemIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: MultiPurposeLabelOut;
+};
+
+export type GetOneApiExploreGroupsGroupSlugLabelsItemIdGetResponse = GetOneApiExploreGroupsGroupSlugLabelsItemIdGetResponses[keyof GetOneApiExploreGroupsGroupSlugLabelsItemIdGetResponses];
+
 export type GetAllApiExploreGroupsGroupSlugOrganizersCategoriesGetData = {
     body?: never;
     headers?: {
@@ -16507,7 +17203,7 @@ export type GetAllApiExploreGroupsGroupSlugOrganizersCategoriesGetResponses = {
     /**
      * Successful Response
      */
-    200: PaginationBaseRecipeCategory;
+    200: PaginationBaseCategoryOut;
 };
 
 export type GetAllApiExploreGroupsGroupSlugOrganizersCategoriesGetResponse = GetAllApiExploreGroupsGroupSlugOrganizersCategoriesGetResponses[keyof GetAllApiExploreGroupsGroupSlugOrganizersCategoriesGetResponses];
@@ -16613,7 +17309,7 @@ export type GetAllApiExploreGroupsGroupSlugOrganizersTagsGetResponses = {
     /**
      * Successful Response
      */
-    200: PaginationBaseRecipeTag;
+    200: PaginationBaseTagOut;
 };
 
 export type GetAllApiExploreGroupsGroupSlugOrganizersTagsGetResponse = GetAllApiExploreGroupsGroupSlugOrganizersTagsGetResponses[keyof GetAllApiExploreGroupsGroupSlugOrganizersTagsGetResponses];
@@ -16719,7 +17415,7 @@ export type GetAllApiExploreGroupsGroupSlugOrganizersToolsGetResponses = {
     /**
      * Successful Response
      */
-    200: PaginationBaseRecipeTool;
+    200: PaginationBaseToolOut;
 };
 
 export type GetAllApiExploreGroupsGroupSlugOrganizersToolsGetResponse = GetAllApiExploreGroupsGroupSlugOrganizersToolsGetResponses[keyof GetAllApiExploreGroupsGroupSlugOrganizersToolsGetResponses];
@@ -16759,7 +17455,7 @@ export type GetOneApiExploreGroupsGroupSlugOrganizersToolsItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: RecipeToolOut;
+    200: ToolOut;
 };
 
 export type GetOneApiExploreGroupsGroupSlugOrganizersToolsItemIdGetResponse = GetOneApiExploreGroupsGroupSlugOrganizersToolsItemIdGetResponses[keyof GetOneApiExploreGroupsGroupSlugOrganizersToolsItemIdGetResponses];
@@ -16825,7 +17521,7 @@ export type GetAllApiExploreGroupsGroupSlugCookbooksGetResponses = {
     /**
      * Successful Response
      */
-    200: PaginationBaseReadCookBook;
+    200: PaginationBaseCookBookOut;
 };
 
 export type GetAllApiExploreGroupsGroupSlugCookbooksGetResponse = GetAllApiExploreGroupsGroupSlugCookbooksGetResponses[keyof GetAllApiExploreGroupsGroupSlugCookbooksGetResponses];
@@ -16865,7 +17561,7 @@ export type GetOneApiExploreGroupsGroupSlugCookbooksItemIdGetResponses = {
     /**
      * Successful Response
      */
-    200: ReadCookBook;
+    200: CookBookOut;
 };
 
 export type GetOneApiExploreGroupsGroupSlugCookbooksItemIdGetResponse = GetOneApiExploreGroupsGroupSlugCookbooksItemIdGetResponses[keyof GetOneApiExploreGroupsGroupSlugCookbooksItemIdGetResponses];
@@ -17097,7 +17793,7 @@ export type GetRecipeApiExploreGroupsGroupSlugRecipesRecipeSlugGetResponses = {
     /**
      * Successful Response
      */
-    200: RecipeOutput;
+    200: RecipeOut;
 };
 
 export type GetRecipeApiExploreGroupsGroupSlugRecipesRecipeSlugGetResponse = GetRecipeApiExploreGroupsGroupSlugRecipesRecipeSlugGetResponses[keyof GetRecipeApiExploreGroupsGroupSlugRecipesRecipeSlugGetResponses];

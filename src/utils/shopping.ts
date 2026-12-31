@@ -1,5 +1,5 @@
 import type {
-  ReadPlanEntry,
+  PlanEntryOut,
   ShoppingListItemOutOutput,
   ShoppingListItemUpdate,
   ShoppingListMultiPurposeLabelOut,
@@ -22,7 +22,7 @@ export function shoppingDayRange(today: Date, days: number): { start: string; en
   return { start: toIsoDateString(start), end: toIsoDateString(end) }
 }
 
-export function gatherPlanRecipes(entries: ReadPlanEntry[]): GatheredRecipe[] {
+export function gatherPlanRecipes(entries: PlanEntryOut[]): GatheredRecipe[] {
   const byId = new Map<string, GatheredRecipe>()
   for (const e of entries) {
     const recipeId = e.recipeId ?? e.recipe?.id ?? null

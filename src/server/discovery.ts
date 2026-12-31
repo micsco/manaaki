@@ -1,6 +1,6 @@
 import type {
   PaginationBaseRecipeSummary,
-  RecipeOutput,
+  RecipeOut,
   RecipeSummary,
 } from "../api/generated/types.gen"
 import { encodeRecipeId, recipeUrl, tryDecodeRecipeId } from "../utils/recipe"
@@ -238,7 +238,7 @@ async function getCachedPublicRecipes(now = Date.now()): Promise<RecipeSummary[]
   }
 }
 
-async function fetchPublicRecipe(uuid: string): Promise<RecipeOutput | null> {
+async function fetchPublicRecipe(uuid: string): Promise<RecipeOut | null> {
   const url = new URL(`/api/recipes/${encodeURIComponent(uuid)}`, mealieInternalUrl())
 
   let response: Response
@@ -259,7 +259,7 @@ async function fetchPublicRecipe(uuid: string): Promise<RecipeOutput | null> {
     throw new MealieUnreachableError(`Mealie recipe returned ${response.status}`)
   }
 
-  return (await response.json()) as RecipeOutput
+  return (await response.json()) as RecipeOut
 }
 
 export function handleRobotsTxt(request: Request): Response {
@@ -350,7 +350,7 @@ export async function handleRecipeMarkdownRequest(
     })
   }
 
-  let recipe: RecipeOutput | null
+  let recipe: RecipeOut | null
   try {
     recipe = await fetchPublicRecipe(uuid)
   } catch (error) {

@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import {
   linkOriginalToVersion,
   RecipeVersionLinkError,
@@ -36,7 +36,7 @@ import {
   METHOD_TOOL_SLUGS,
   VERSION_EXTRAS_KEYS,
 } from "../utils/recipeVersions"
-import { initialStepPlans } from "../utils/recipeVersionStepTags"
+import { initialStepPlans, stepMinutes } from "../utils/recipeVersionStepTags"
 import { RecipeVersionProgress } from "./RecipeVersionProgress"
 import { DraftEditor, OriginalPanel, type ReviewState, ReviewSummary } from "./RecipeVersionReview"
 
@@ -96,7 +96,7 @@ const primary = "min-h-11 rounded-xl bg-orange-600 px-4 font-medium text-white d
 const secondary =
   "min-h-11 rounded-xl border border-gray-700 px-4 text-gray-200 disabled:opacity-50"
 
-export function availableMethods(recipe: RecipeOutput) {
+export function availableMethods(recipe: RecipeOut) {
   const current = cookingMethod(recipe)
   return METHODS.map(method => ({
     method,
@@ -136,7 +136,7 @@ type View = "both" | "original" | "draft"
 const PREFLIGHT_METHOD_THRESHOLD = 0.75
 const EXPLICIT_TOOL_SLUGS = new Set(METHOD_TOOL_SLUGS.map(([, slug]) => slug))
 
-function hasExplicitMethodTool(recipe: RecipeOutput): boolean {
+function hasExplicitMethodTool(recipe: RecipeOut): boolean {
   return (recipe.tools ?? []).some(tool => {
     const slug = (tool.slug || tool.name || "").trim().toLowerCase().replace(/\s+/g, "-")
     return EXPLICIT_TOOL_SLUGS.has(slug)
@@ -149,7 +149,7 @@ const VIEWS: { view: View; label: string; className: string }[] = [
   { view: "draft", label: "Draft", className: "inline-flex" },
 ]
 
-export function RecipeVersionPage({ recipe }: { recipe: RecipeOutput }) {
+export function RecipeVersionPage({ recipe }: { recipe: RecipeOut }) {
   const methods = useMemo(() => availableMethods(recipe), [recipe])
   const [target, setTarget] = useState<CookingMethod | null>(
     methods.find(option => !option.disabled)?.method ?? null
@@ -366,6 +366,7 @@ export function RecipeVersionPage({ recipe }: { recipe: RecipeOutput }) {
         target,
         acceptedChanges: review.acceptedChanges,
         acceptedNew: review.acceptedNew,
+        stepMinutes: stepMinutes(review.draft.steps, review.stepPlans),
         existingCopy: pendingCopy ?? undefined,
       })
       posthog.capture("recipe_version_saved", {

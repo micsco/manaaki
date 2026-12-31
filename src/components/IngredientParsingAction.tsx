@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import { useEffect, useId, useMemo, useState } from "react"
 
-import type { ParsedIngredient, RecipeOutput } from "../api/generated/types.gen"
+import type { ParsedIngredient } from "../api/generated/types.gen"
 import {
   createIngredientMatch,
   loadIngredientCatalog,
@@ -17,6 +17,7 @@ import {
   saveReviewedIngredients,
   unparsedIngredients,
   type IngredientReview,
+  type RecipeIngredientsSource,
 } from "../api/recipeParsing"
 import { useCurrentUser } from "../hooks/useCurrentUser"
 import { clearDraft, usePersistentDraft } from "../hooks/usePersistentDraft"
@@ -32,7 +33,7 @@ import { IngredientSuggestions } from "./IngredientSuggestions"
 
 type ReviewDraft = { review: IngredientReview }
 
-function ingredientsFingerprint(recipe: RecipeOutput) {
+function ingredientsFingerprint(recipe: RecipeIngredientsSource) {
   const text = JSON.stringify(recipe.recipeIngredient ?? [])
   let hash = 5381
   for (let index = 0; index < text.length; index++)
@@ -40,7 +41,7 @@ function ingredientsFingerprint(recipe: RecipeOutput) {
   return `${text.length}:${(hash >>> 0).toString(36)}`
 }
 
-export function IngredientParsingAction({ recipe }: { recipe: RecipeOutput }) {
+export function IngredientParsingAction({ recipe }: { recipe: RecipeIngredientsSource }) {
   const current = useCurrentUser()
   const userId = current?.user?.id ?? ""
   const recipeId = recipe.id || recipe.slug || ""

@@ -7,7 +7,7 @@ import Anthropic from "@anthropic-ai/sdk"
 import { GoogleGenAI } from "@google/genai"
 import { describe, expect, it } from "vitest"
 
-import type { RecipeOutput } from "../../src/api/generated/types.gen"
+import type { RecipeOut } from "../../src/api/generated/types.gen"
 import { geminiModel } from "../../src/server/env"
 import { generateRecipeVersionDraft } from "../../src/server/recipeVersionAi"
 import { checkDraft } from "../../src/utils/recipeVersionDraft"
@@ -75,10 +75,10 @@ const needsClaude =
   pipelineModels.some(model => model.provider === "claude")
 const ready = (!needsGemini || Boolean(geminiKey)) && (!needsClaude || Boolean(claudeKey))
 
-async function fetchRecipe(slug: string): Promise<RecipeOutput> {
+async function fetchRecipe(slug: string): Promise<RecipeOut> {
   const response = await fetch(`${recipeSource}/api/recipes/${encodeURIComponent(slug)}`)
   if (!response.ok) throw new Error(`Couldn't load ${slug}: ${response.status}`)
-  return (await response.json()) as RecipeOutput
+  return (await response.json()) as RecipeOut
 }
 
 async function inBatches<T>(items: T[], size: number, work: (item: T) => Promise<void>) {
@@ -120,7 +120,7 @@ describe.skipIf(!ready)("recipe version eval (live models)", () => {
         judge ? `, plus ${drafts} judge calls with ${judge.label}` : ""
       }. Keys from ${envFile ?? "the environment"}.`
     )
-    const recipes = new Map<string, RecipeOutput>()
+    const recipes = new Map<string, RecipeOut>()
     for (const slug of new Set(
       cases.flatMap(example => [
         example.slug,

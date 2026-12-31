@@ -3,14 +3,16 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
 import { useState } from "react"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
-import { renameRecipe } from "../api/recipeParsing"
+import type { RecipeOut } from "../api/generated/types.gen"
+import { type RecipeIngredientsSource, renameRecipe } from "../api/recipeParsing"
 import { usePersistentDraft } from "../hooks/usePersistentDraft"
 import { useHoldAppUpdate } from "../pwa/updateHolds"
 import { useOnline } from "../pwa/useOnline"
 import { IngredientParsingAction } from "./IngredientParsingAction"
 
-export function RecipeRepair({ recipe }: { recipe: RecipeOutput }) {
+type RepairableRecipe = RecipeIngredientsSource & Partial<Pick<RecipeOut, "name">>
+
+export function RecipeRepair({ recipe }: { recipe: RepairableRecipe }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -25,7 +27,13 @@ export function RecipeRepair({ recipe }: { recipe: RecipeOutput }) {
   )
 }
 
-function RecipeRepairDialog({ recipe, onClose }: { recipe: RecipeOutput; onClose: () => void }) {
+function RecipeRepairDialog({
+  recipe,
+  onClose,
+}: {
+  recipe: RepairableRecipe
+  onClose: () => void
+}) {
   const savedName = recipe.name ?? ""
   const [name, setName, clearName] = usePersistentDraft(
     `recipe-repair:${recipe.id || recipe.slug}:name`,

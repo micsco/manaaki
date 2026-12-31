@@ -62,14 +62,14 @@ export function buildRecipeDiscovery(
     reason: (item: Stats) => string
   ): DiscoveryRow {
     const items = candidates
-      .filter(item => !used.has(item.recipe.id!))
+      .filter(item => !used.has(item.recipe.id))
       .sort(
-        (a, b) => score(b) - score(a) || b.last - a.last || a.recipe.id!.localeCompare(b.recipe.id!)
+        (a, b) => score(b) - score(a) || b.last - a.last || a.recipe.id.localeCompare(b.recipe.id)
       )
       .slice(0, 6)
       .map(item => {
-        used.add(item.recipe.id!)
-        return { recipe: item.recipe, reason: reason(item), planned: planned.has(item.recipe.id!) }
+        used.add(item.recipe.id)
+        return { recipe: item.recipe, reason: reason(item), planned: planned.has(item.recipe.id) }
       })
     return { id, title, items }
   }

@@ -1,14 +1,16 @@
 import { renderHook } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
+import type { RecipeSummary } from "../api/generated/types.gen"
+import { fixture } from "../test/fixture"
 import * as useRecipeListModule from "./useRecipeList"
 import { useRecipeNav } from "./useRecipeNav"
 
-const mockRecipes = [
+const mockRecipes = fixture<RecipeSummary[]>([
   { id: "1", slug: "apple-pie", name: "Apple Pie" },
   { id: "2", slug: "banana-bread", name: "Banana Bread" },
   { id: "3", slug: "carrot-cake", name: "Carrot Cake" },
-]
+])
 
 vi.mock("./useRecipeList", () => ({
   useRecipeList: vi.fn(),
@@ -53,7 +55,9 @@ describe("useRecipeNav", () => {
   })
 
   it("wraps to itself when there is only one recipe", () => {
-    mockUseRecipeList.mockReturnValue([{ id: "1", slug: "apple-pie", name: "Apple Pie" }])
+    mockUseRecipeList.mockReturnValue(
+      fixture<RecipeSummary[]>([{ id: "1", slug: "apple-pie", name: "Apple Pie" }])
+    )
     const { result } = renderHook(() => useRecipeNav("1"))
     expect(result.current.prevRecipe?.slug).toBe("apple-pie")
     expect(result.current.nextRecipe?.slug).toBe("apple-pie")

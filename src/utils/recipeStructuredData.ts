@@ -1,9 +1,4 @@
-import type {
-  Nutrition,
-  RecipeOutput,
-  RecipeSettings,
-  RecipeStep,
-} from "../api/generated/types.gen"
+import type { Nutrition, RecipeOut, RecipeSettings, RecipeStep } from "../api/generated/types.gen"
 import {
   formatIngredientLine,
   groupByTitle,
@@ -62,7 +57,7 @@ function buildNutritionJsonLd(
   return Object.keys(result).length > 1 ? result : null
 }
 
-function buildRecipeYield(recipe: RecipeOutput): string | null {
+function buildRecipeYield(recipe: RecipeOut): string | null {
   const yieldText = recipe.recipeYield?.trim()
   if (recipe.recipeServings != null && recipe.recipeServings > 0) {
     return yieldText ? `${recipe.recipeServings} ${yieldText}` : `${recipe.recipeServings} servings`
@@ -115,7 +110,7 @@ function toAbsoluteUrl(origin: string, path: string | null | undefined): string 
   return `${normalizedOrigin}${path.startsWith("/") ? path : `/${path}`}`
 }
 
-export function buildRecipeJsonLd(recipe: RecipeOutput, origin: string): JsonLdObject {
+export function buildRecipeJsonLd(recipe: RecipeOut, origin: string): JsonLdObject {
   const jsonLd: JsonLdObject = {
     "@context": "https://schema.org",
     "@type": "Recipe",

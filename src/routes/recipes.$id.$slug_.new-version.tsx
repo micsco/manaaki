@@ -2,12 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { configureApiClient } from "../api/client"
 import { getOneApiRecipesSlugGet } from "../api/generated/sdk.gen"
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import { RecipeVersionPage } from "../components/RecipeVersionPage"
 import { useCurrentUser } from "../hooks/useCurrentUser"
 import { decodeRecipeId } from "../utils/recipe"
 
-async function loader({ params }: { params: { id: string; slug: string } }): Promise<RecipeOutput> {
+async function loader({ params }: { params: { id: string; slug: string } }): Promise<RecipeOut> {
   configureApiClient()
   const result = await getOneApiRecipesSlugGet({
     path: { slug: decodeRecipeId(params.id) },

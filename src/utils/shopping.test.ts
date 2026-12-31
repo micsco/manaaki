@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest"
 
 import type {
-  ReadPlanEntry,
+  PlanEntryOut,
   ShoppingListItemOutOutput,
   ShoppingListMultiPurposeLabelOut,
 } from "../api/generated"
+import { type DeepPartial, fixture } from "../test/fixture"
 import {
   computeRecipeIncrement,
   gatherPlanRecipes,
@@ -36,15 +37,15 @@ describe("shoppingDayRange", () => {
   })
 })
 
-function entry(over: Partial<ReadPlanEntry>): ReadPlanEntry {
-  return {
+function entry(over: DeepPartial<PlanEntryOut>): PlanEntryOut {
+  return fixture<PlanEntryOut>({
     date: "2026-06-28",
     id: 1,
     groupId: "g",
     userId: "u",
     householdId: "h",
     ...over,
-  }
+  })
 }
 
 describe("gatherPlanRecipes", () => {
@@ -55,7 +56,7 @@ describe("gatherPlanRecipes", () => {
   it("derives id from recipeId or recipe.id, name from recipe.name/title", () => {
     const out = gatherPlanRecipes([
       entry({ recipeId: "r1", recipe: { id: "r1", name: "Soup", recipeServings: 4 } }),
-      entry({ recipeId: null, recipe: { id: "r2", name: null }, title: "Mystery" }),
+      entry({ recipeId: null, recipe: { id: "r2" }, title: "Mystery" }),
     ])
     expect(out).toEqual([
       { recipeId: "r1", name: "Soup", baseServings: 4, occurrences: 1 },
@@ -85,14 +86,14 @@ describe("computeRecipeIncrement", () => {
   })
 })
 
-function item(over: Partial<ShoppingListItemOutOutput>): ShoppingListItemOutOutput {
-  return {
+function item(over: DeepPartial<ShoppingListItemOutOutput>): ShoppingListItemOutOutput {
+  return fixture<ShoppingListItemOutOutput>({
     id: "i",
     shoppingListId: "l",
     groupId: "g",
     householdId: "h",
     ...over,
-  }
+  })
 }
 
 describe("itemUpdateFromOutput", () => {
@@ -216,8 +217,12 @@ describe("shoppingItemLabel", () => {
 
   it("falls back to the note, then a placeholder", () => {
     const noteOnly = { ...butter, display: undefined, unit: null, note: "bin bags" }
-    expect(shoppingItemLabel(noteOnly, "metric")).toBe("bin bags")
-    expect(shoppingItemLabel({ ...noteOnly, note: null }, "metric")).toBe("Item")
+    expect(shoppingItemLabel(fixture<ShoppingListItemOutOutput>(noteOnly), "metric")).toBe(
+      "bin bags"
+    )
+    expect(
+      shoppingItemLabel(fixture<ShoppingListItemOutOutput>({ ...noteOnly, note: null }), "metric")
+    ).toBe("Item")
   })
 
   it("leaves the stored item untouched", () => {

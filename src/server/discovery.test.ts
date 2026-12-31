@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { RecipeSummary } from "../api/generated/types.gen"
+import { fixture } from "../test/fixture"
 import { encodeRecipeId, recipeImageUrl } from "../utils/recipe"
 import {
   formatRobotsTxt,
@@ -97,14 +99,14 @@ describe("robots.txt and sitemap.xml formatting", () => {
 
   it("lists only the household's own recipes in sitemap.xml", () => {
     const xml = formatSitemapXml(
-      [
+      fixture<RecipeSummary[]>([
         { id: RECIPE_ID, slug: "family-stew" },
         {
           id: "6c436b4e-8d2e-4669-9342-ec6ec931ba73",
           slug: "bbc-chilli",
           orgURL: "https://www.bbcgoodfood.com/recipes/chilli",
         },
-      ],
+      ]),
       "https://manaaki.micsco.nz"
     )
 
@@ -127,13 +129,13 @@ describe("robots.txt and sitemap.xml formatting", () => {
 
   it("escapes XML entities and sets lastmod in sitemap.xml", () => {
     const xml = formatSitemapXml(
-      [
+      fixture<RecipeSummary[]>([
         {
           id: RECIPE_ID,
           slug: "mac&cheese",
           updatedAt: "2026-05-03T12:00:00Z",
         },
-      ],
+      ]),
       "https://manaaki.micsco.nz"
     )
     expect(xml).toContain("<loc>https://manaaki.micsco.nz/recipes</loc>")

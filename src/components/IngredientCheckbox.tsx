@@ -2,10 +2,10 @@ import { mdiCheck } from "@mdi/js"
 import { useCallback } from "react"
 
 import type {
-  CreateIngredientFood,
-  CreateIngredientUnit,
-  IngredientFoodOutput,
-  IngredientUnitOutput,
+  IngredientFoodCreate,
+  IngredientUnitCreate,
+  IngredientFoodOutOutput,
+  IngredientUnitOutOutput,
 } from "../api/generated/types.gen"
 import { usePostHog } from "../contexts/AnalyticsContext"
 import { useCookingStorage } from "../hooks/useCookingStorage"
@@ -23,8 +23,8 @@ interface IngredientCheckboxProps {
   recipeId: string
   ingredientIndex: number
   quantity?: number | null
-  unit?: IngredientUnitOutput | CreateIngredientUnit | null
-  food?: IngredientFoodOutput | CreateIngredientFood | null
+  unit?: IngredientUnitOutOutput | IngredientUnitCreate | null
+  food?: IngredientFoodOutOutput | IngredientFoodCreate | null
   note?: string | null
   alternatives?: IngredientAlternatives
   className?: string
@@ -32,8 +32,8 @@ interface IngredientCheckboxProps {
 
 interface StructuredIngredientProps {
   quantity?: number | null
-  unit?: IngredientUnitOutput | CreateIngredientUnit | null
-  food?: IngredientFoodOutput | CreateIngredientFood | null
+  unit?: IngredientUnitOutOutput | IngredientUnitCreate | null
+  food?: IngredientFoodOutOutput | IngredientFoodCreate | null
   note?: string | null
   isChecked: boolean
 }

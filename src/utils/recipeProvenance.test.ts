@@ -14,7 +14,7 @@ describe("savedRecipeSource", () => {
     expect(savedRecipeSource({ orgURL: null })).toBeNull()
     expect(savedRecipeSource({ orgURL: "  " })).toBeNull()
     expect(savedRecipeSource({ orgURL: "javascript:alert(1)" })).toBeNull()
-    expect(isSavedFromElsewhere({ orgURL: undefined })).toBe(false)
+    expect(isSavedFromElsewhere({ orgURL: null })).toBe(false)
   })
 })
 

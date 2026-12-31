@@ -1,7 +1,7 @@
 import { mdiTimerOutline } from "@mdi/js"
 import { Link } from "@tanstack/react-router"
 
-import type { PlanEntryType, ReadPlanEntry } from "../api/generated/types.gen"
+import type { PlanEntryType, PlanEntryOut } from "../api/generated/types.gen"
 import { recipeImageUrl, recipeTimes, recipeUrl } from "../utils/recipe"
 import { Icon } from "./Icon"
 import { Badge } from "./ui"
@@ -16,12 +16,12 @@ const ENTRY_TYPE_LABEL: Record<PlanEntryType, string> = {
   dessert: "Dessert",
 }
 
-export function entryTitle(entry: ReadPlanEntry): string {
+export function entryTitle(entry: PlanEntryOut): string {
   return entry.recipe?.name ?? entry.title ?? entry.text ?? "Meal"
 }
 
 interface MealPlanEntryCardProps {
-  entry: ReadPlanEntry
+  entry: PlanEntryOut
   dayLabel?: string
   compact?: boolean
 }

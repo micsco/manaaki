@@ -1,10 +1,10 @@
 import { Tabs } from "@base-ui/react/tabs"
 
 import type {
-  RecipeCategory,
+  CategoryOut,
   RecipeIngredientOutput,
   RecipeStep,
-  RecipeTag,
+  TagOut,
 } from "../api/generated/types.gen"
 import { useSessionStorage } from "../hooks/useSessionStorage"
 import { IngredientsSection } from "./IngredientsSection"
@@ -32,8 +32,8 @@ export function RecipeTabsMobile({
   ingredients: RecipeIngredientOutput[]
   instructions: RecipeStep[]
   description?: string | null
-  categories?: RecipeCategory[] | null
-  tags?: RecipeTag[] | null
+  categories?: CategoryOut[] | null
+  tags?: TagOut[] | null
   recipeId: string
   defaultServings?: number | null
   img?: string | null

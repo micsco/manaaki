@@ -1,7 +1,7 @@
 import { parse as uuidParse, stringify as uuidStringify } from "uuid"
 
 import type {
-  IngredientFoodSummary,
+  IngredientFoodSummaryOutput,
   RecipeIngredientOutput,
   RecipeStep,
   RecipeSummary,
@@ -102,15 +102,16 @@ export function parseTimeMinutes(t: string | null | undefined): number | null {
   return null
 }
 
-export type TimedRecipe = Pick<
-  RecipeSummary,
-  | "totalTime"
-  | "prepTime"
-  | "performTime"
-  | "cookTime"
-  | "totalTimeSeconds"
-  | "prepTimeSeconds"
-  | "performTimeSeconds"
+export type TimedRecipe = Partial<
+  Pick<
+    RecipeSummary,
+    | "totalTime"
+    | "prepTime"
+    | "performTime"
+    | "totalTimeSeconds"
+    | "prepTimeSeconds"
+    | "performTimeSeconds"
+  >
 >
 
 function wholeMinutes(seconds: number | null | undefined): number | null {
@@ -146,7 +147,7 @@ export function recipeTotalMinutes(recipe: TimedRecipe): number | null {
   if (stated !== null) return wholeMinutes(stated)
   if (formatTime(recipe.totalTime) !== null) return null
   const prep = durationSeconds(recipe.prepTimeSeconds, recipe.prepTime)
-  const cook = durationSeconds(recipe.performTimeSeconds, recipe.performTime || recipe.cookTime)
+  const cook = durationSeconds(recipe.performTimeSeconds, recipe.performTime)
   if (prep === null || cook === null) return null
   return wholeMinutes(prep + cook)
 }
@@ -157,7 +158,7 @@ export function recipeHandsOnMinutes(recipe: TimedRecipe): number | null {
 }
 
 export function recipeCookMinutes(recipe: TimedRecipe): number | null {
-  const seconds = durationSeconds(recipe.performTimeSeconds, recipe.performTime || recipe.cookTime)
+  const seconds = durationSeconds(recipe.performTimeSeconds, recipe.performTime)
   return seconds === null ? null : wholeMinutes(seconds)
 }
 
@@ -181,7 +182,7 @@ export function recipeTimes(recipe: TimedRecipe) {
   const total = recipeTotalMinutes(recipe)
   return {
     prep: describeTime(recipe.prepTimeSeconds, recipe.prepTime),
-    cook: describeTime(recipe.performTimeSeconds, recipe.performTime || recipe.cookTime),
+    cook: describeTime(recipe.performTimeSeconds, recipe.performTime),
     total: total !== null ? formatMinutes(total) : formatTime(recipe.totalTime),
   }
 }
@@ -277,7 +278,7 @@ function addToStepGroup(
 type Substitution = {
   note?: string | null
   substituteFoodId?: string | null
-  substituteFood?: IngredientFoodSummary | null
+  substituteFood?: IngredientFoodSummaryOutput | null
 }
 
 export type IngredientAlternatives = { recipe: string[]; food: string[] }

@@ -16,6 +16,6 @@ it("uses the total matching recipes without downloading all recipes", async () =
 })
 
 it.each([{ error: {} }, { data: { items: [] } }])("rejects unavailable counts", async result => {
-  vi.mocked(getAllApiRecipesGet).mockResolvedValue(result)
+  vi.mocked(getAllApiRecipesGet).mockResolvedValue(result as never)
   await expect(loadFoodRecipeCount("lime")).rejects.toThrow("Could not load")
 })

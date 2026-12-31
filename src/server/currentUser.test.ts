@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { getLoggedInUserApiUsersSelfGet, type UserOut } from "../api/generated"
+import { getLoggedInUserApiUsersSelfGet, type UserOutOutput } from "../api/generated"
 import { resolveCurrentUser } from "./currentUser"
 import { createMealieClient } from "./mealieClient"
 import { MealieUnreachableError } from "./mealieUpstream"
@@ -21,12 +21,12 @@ const authenticatedUser = {
   id: "user-id",
   email: "user@example.com",
   groupSlug: "home",
-} as UserOut
+} as UserOutOutput
 const readOnlyUser = {
   id: "read-only-id",
   email: "readonly@example.com",
   groupSlug: "home",
-} as UserOut
+} as UserOutOutput
 const anonymous = { user: null, isAnonymous: true, groupSlug: "home" }
 
 function requestWithSession(token: string): Request {

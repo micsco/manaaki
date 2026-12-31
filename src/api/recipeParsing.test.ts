@@ -1,6 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest"
 
+import { fixture } from "../test/fixture"
 import * as sdk from "./generated/sdk.gen"
+import type { RecipeOut } from "./generated/types.gen"
 import {
   ingredientNeedsReview,
   saveReviewedIngredients,
@@ -14,14 +16,14 @@ vi.mock("./generated/sdk.gen", () => ({
   parseIngredientsApiParserIngredientsPost: vi.fn(),
   patchOneApiRecipesSlugPatch: vi.fn(),
 }))
-const recipe = {
+const recipe = fixture<RecipeOut>({
   id: "recipe-id",
   name: "Lamb and orzo",
   recipeIngredient: [
     { note: "275g diced lamb", quantity: 0, referenceId: "original", title: "Main" },
     { quantity: 2, food: { name: "onion" }, referenceId: "keep" },
   ],
-}
+})
 const parsed = [
   {
     input: "275g diced lamb",

@@ -43,6 +43,10 @@ export function initialStepPlans(steps: string[], tags: StepTag[]): (StepPlan | 
   return steps.map((written, index) => ({ tag: tags[index], written }))
 }
 
+export function stepMinutes(steps: string[], plans: (StepPlan | null)[]): (number | null)[] {
+  return steps.map((text, index) => visibleTag(plans[index], text)?.minutes ?? null)
+}
+
 export function cookingPlan(steps: string[], plans: (StepPlan | null)[]): PlanRow[] {
   return steps.flatMap((text, index) => {
     const tag = visibleTag(plans[index], text)

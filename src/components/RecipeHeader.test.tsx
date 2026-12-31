@@ -11,11 +11,12 @@ vi.mock("../hooks/useShoppingList", () => ({
   currentListQueryOptions: { queryKey: ["shopping", "current"] },
 }))
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut, RecipeSummary } from "../api/generated/types.gen"
 import { useCurrentUser } from "../hooks/useCurrentUser"
 import { useRecipeList } from "../hooks/useRecipeList"
 import type { RecipeNavItem } from "../hooks/useRecipeNav"
 import { takeRecipeNavigation } from "../lib/recipeTransition"
+import { fixture } from "../test/fixture"
 import { render, screen } from "../test/render"
 import { encodeRecipeId } from "../utils/recipe"
 import { RecipeHeader } from "./RecipeHeader"
@@ -32,13 +33,13 @@ vi.mock("@tanstack/react-router", async importOriginal => {
   }
 })
 
-const minimalRecipe: RecipeOutput = {
+const minimalRecipe = fixture<RecipeOut>({
   id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
   slug: "banana-bread",
   name: "Banana Bread",
   recipeIngredient: [],
   recipeInstructions: [],
-}
+})
 
 const prevRecipe: RecipeNavItem = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -97,10 +98,12 @@ describe("RecipeHeader", () => {
 
   it("shows the cooking method switch when an air fryer version is linked", () => {
     const airFryerId = "33333333-3333-4333-8333-333333333333"
-    vi.mocked(useRecipeList).mockReturnValue([
-      { id: minimalRecipe.id, slug: "banana-bread", name: "Banana Bread" },
-      { id: airFryerId, slug: "air-fryer-banana-bread", name: "Air Fryer Banana Bread" },
-    ])
+    vi.mocked(useRecipeList).mockReturnValue(
+      fixture<RecipeSummary[]>([
+        { id: minimalRecipe.id, slug: "banana-bread", name: "Banana Bread" },
+        { id: airFryerId, slug: "air-fryer-banana-bread", name: "Air Fryer Banana Bread" },
+      ])
+    )
     render(
       <RecipeHeader
         recipe={{ ...minimalRecipe, tools: [], extras: { airFryerVersion: airFryerId } }}

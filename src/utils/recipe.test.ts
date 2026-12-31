@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { RecipeIngredientOutput, RecipeStep } from "../api/generated/types.gen"
+import { fixture } from "../test/fixture"
 import {
   describeAlternatives,
   displayDomain,
@@ -619,12 +620,8 @@ describe("recipeTimes", () => {
 
   it("uses the text times of recipes that have no structured duration", () => {
     expect(
-      recipeTimes({ prepTime: "15 mins", cookTime: "1 hour", totalTime: "1 hour 15 minutes" })
+      recipeTimes({ prepTime: "15 mins", performTime: "1 hour", totalTime: "1 hour 15 minutes" })
     ).toEqual({ prep: "15m", cook: "1h", total: "1h 15m" })
-  })
-
-  it("prefers perform time over the legacy cook time text", () => {
-    expect(recipeTimes({ performTime: "20 minutes", cookTime: "5 minutes" }).cook).toBe("20m")
   })
 
   it("keeps free text totals instead of adding up the parts", () => {
@@ -654,7 +651,7 @@ describe("ingredientAlternatives", () => {
     expect(
       ingredientAlternatives({
         substitutions: [
-          { substituteFood: { id: "stock", name: "vegetable stock" } },
+          { substituteFood: { id: "stock", name: "vegetable stock", pluralName: null } },
           { note: "vegan parmesan cheese" },
         ],
       })
@@ -664,21 +661,28 @@ describe("ingredientAlternatives", () => {
   it("adds the note to a substitute food", () => {
     expect(
       ingredientAlternatives({
-        substitutions: [{ substituteFood: { id: "milk", name: "milk" }, note: "with lemon" }],
+        substitutions: [
+          { substituteFood: { id: "milk", name: "milk", pluralName: null }, note: "with lemon" },
+        ],
       }).recipe
     ).toEqual(["milk (with lemon)"])
   })
 
   it("lists the food's own swaps separately and without repeats", () => {
     expect(
-      ingredientAlternatives({
-        substitutions: [{ note: "shallots" }],
-        food: {
-          id: "onion",
-          name: "onion",
-          substitutions: [{ note: "shallots" }, { substituteFood: { id: "leek", name: "leek" } }],
-        },
-      })
+      ingredientAlternatives(
+        fixture<RecipeIngredientOutput>({
+          substitutions: [{ note: "shallots" }],
+          food: {
+            id: "onion",
+            name: "onion",
+            substitutions: [
+              { note: "shallots" },
+              { substituteFood: { id: "leek", name: "leek", pluralName: null } },
+            ],
+          },
+        })
+      )
     ).toEqual({ recipe: ["shallots"], food: ["leek"] })
   })
 
@@ -807,10 +811,9 @@ describe("formatAmount", () => {
 })
 
 describe("recipeCookMinutes", () => {
-  it("reads structured performTimeSeconds, falling back to performTime or cookTime", () => {
+  it("reads structured performTimeSeconds, falling back to performTime", () => {
     expect(recipeCookMinutes({ performTimeSeconds: 1800 })).toBe(30)
     expect(recipeCookMinutes({ performTime: "25 minutes" })).toBe(25)
-    expect(recipeCookMinutes({ cookTime: "1 hour" })).toBe(60)
     expect(recipeCookMinutes({ prepTimeSeconds: 600 })).toBeNull()
   })
 })
@@ -842,7 +845,7 @@ describe("isHeadingOnlyIngredient and formatIngredientLine", () => {
       formatIngredientLine(
         {
           food: { name: "butter" },
-          substitutions: [{ substituteFood: { id: "sub-1", name: "ghee" } }],
+          substitutions: [{ substituteFood: { id: "sub-1", name: "ghee", pluralName: null } }],
         },
         { includeAlternatives: true }
       )

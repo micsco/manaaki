@@ -1,10 +1,14 @@
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import { useCurrentUser } from "../hooks/useCurrentUser"
 import { todayIsoDateString } from "../hooks/useMealPlan"
 import { usePersistentDraft } from "../hooks/usePersistentDraft"
 import { LazyMealPlanDialog } from "./LazyDialogs"
 
-export function AddToMealPlanButton({ recipe }: { recipe: RecipeOutput }) {
+export function AddToMealPlanButton({
+  recipe,
+}: {
+  recipe: Partial<Pick<RecipeOut, "id" | "name">>
+}) {
   const user = useCurrentUser()
   const [open, setOpen, close] = usePersistentDraft(
     `meal-plan:open:recipe:${recipe.id ?? ""}`,

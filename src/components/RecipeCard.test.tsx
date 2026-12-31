@@ -2,6 +2,8 @@ import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { expect, it, vi } from "vitest"
 
+import type { RecipeSummary } from "../api/generated/types.gen"
+import { fixture } from "../test/fixture"
 import { render, screen } from "../test/render"
 import { RecipeCard } from "./RecipeCard"
 
@@ -23,12 +25,12 @@ vi.mock("@tanstack/react-router", () => ({
 it("preserves recipe navigation, metadata and click analytics", async () => {
   render(
     <RecipeCard
-      recipe={{
+      recipe={fixture<RecipeSummary>({
         id: "00000000-0000-4000-8000-000000000001",
         slug: "soup",
         name: "Soup",
         totalTime: "30 minutes",
-      }}
+      })}
     />
   )
   const link = screen.getByRole("link", { name: "Soup" })

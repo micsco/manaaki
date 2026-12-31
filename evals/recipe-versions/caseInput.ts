@@ -1,4 +1,4 @@
-import type { RecipeOutput } from "../../src/api/generated/types.gen"
+import type { RecipeOut } from "../../src/api/generated/types.gen"
 import type { DraftRequestRecipe } from "../../src/server/recipeVersionAi"
 import { toDraftRecipe, toSource } from "../../src/server/recipeVersionSource"
 import type { DraftSource } from "../../src/utils/recipeVersionDraft"
@@ -10,11 +10,11 @@ export type CaseInput = {
   reference: string | null
 }
 
-function stepsOf(recipe: RecipeOutput): string[] {
+function stepsOf(recipe: RecipeOut): string[] {
   return (recipe.recipeInstructions ?? []).map(step => step.text ?? "").filter(Boolean)
 }
 
-function withoutReference(recipe: RecipeOutput, pattern: RegExp) {
+function withoutReference(recipe: RecipeOut, pattern: RegExp) {
   const removed: string[] = []
   const recipeInstructions = (recipe.recipeInstructions ?? []).map(step => ({
     ...step,
@@ -28,8 +28,8 @@ function withoutReference(recipe: RecipeOutput, pattern: RegExp) {
 
 export function caseInput(
   example: EvalCase,
-  original: RecipeOutput,
-  referenceRecipe: RecipeOutput | null = null
+  original: RecipeOut,
+  referenceRecipe: RecipeOut | null = null
 ): CaseInput {
   const stripped = example.referenceInSteps
     ? withoutReference(original, example.referenceInSteps)

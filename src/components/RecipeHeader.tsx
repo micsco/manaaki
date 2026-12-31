@@ -8,7 +8,7 @@ import {
 } from "@mdi/js"
 import { Link } from "@tanstack/react-router"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import { usePostHog } from "../contexts/AnalyticsContext"
 import type { RecipeNavItem } from "../hooks/useRecipeNav"
 import { recipeNavHotkeyLabels, recipeNavHotkeys } from "../lib/recipeHotkeys"
@@ -60,7 +60,7 @@ function HeroStat({
   )
 }
 
-function HeroStats({ recipe }: { recipe: RecipeOutput }) {
+function HeroStats({ recipe }: { recipe: RecipeOut }) {
   const { prep: prepTime, cook: cookTime, total: totalTime } = recipeTimes(recipe)
   const waiting = recipeWaitingNote(recipe.extras)
   const rating = recipe.rating != null ? Math.round(recipe.rating) : null
@@ -94,7 +94,7 @@ export function RecipeHeader({
   prevRecipe,
   nextRecipe,
 }: {
-  recipe: RecipeOutput
+  recipe: RecipeOut
   img: string | null
   prevRecipe?: RecipeNavItem | null
   nextRecipe?: RecipeNavItem | null

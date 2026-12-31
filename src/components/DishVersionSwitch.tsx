@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { updateOneApiHouseholdsMealplansItemIdPut } from "../api/generated/sdk.gen"
-import type { ReadPlanEntry, RecipeOutput } from "../api/generated/types.gen"
+import type { PlanEntryOut, RecipeOut } from "../api/generated/types.gen"
 import { usePostHog } from "../contexts/AnalyticsContext"
 import { recipeDetailQueryOptions } from "../hooks/useRecipeDetails"
 import { recipeListQueryOptions } from "../hooks/useRecipeList"
@@ -12,7 +12,7 @@ import { recipeVersions, VERSION_EXTRAS_KEYS, type RecipeVersion } from "../util
 
 const segment = "inline-flex min-h-9 items-center rounded-full px-3.5 text-sm font-semibold"
 
-function hasLinkedVersion(recipe: RecipeOutput): boolean {
+function hasLinkedVersion(recipe: RecipeOut): boolean {
   return Object.values(VERSION_EXTRAS_KEYS).some(key => Boolean(recipe.extras?.[key]))
 }
 
@@ -21,8 +21,8 @@ export function DishVersionSwitch({
   recipe,
   onSwitched,
 }: {
-  entry: ReadPlanEntry
-  recipe: RecipeOutput
+  entry: PlanEntryOut
+  recipe: RecipeOut
   onSwitched: () => void
 }) {
   const queryClient = useQueryClient()

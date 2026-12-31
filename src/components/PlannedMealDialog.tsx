@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
 
-import type { PlanEntryType, ReadPlanEntry } from "../api/generated/types.gen"
+import type { PlanEntryType, PlanEntryOut } from "../api/generated/types.gen"
 import { mealPlanQueryOptions } from "../hooks/useMealPlan"
 import { LazyMealPlanDialog } from "./LazyDialogs"
 
@@ -18,7 +18,7 @@ export function PlannedMealDialog({
   const entry = day.data
     ? day.data.find(item => item.id === entryId)
     : queryClient
-        .getQueriesData<ReadPlanEntry[]>({ queryKey: ["mealplan"] })
+        .getQueriesData<PlanEntryOut[]>({ queryKey: ["mealplan"] })
         .flatMap(([, entries]) => entries ?? [])
         .find(item => item.id === entryId)
   const missing = entryId !== undefined && !day.isPending && !entry

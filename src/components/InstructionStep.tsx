@@ -5,7 +5,7 @@ import type { RecipeStep } from "../api/generated/types.gen"
 import { usePostHog } from "../contexts/AnalyticsContext"
 import { useCookingStorage } from "../hooks/useCookingStorage"
 import { stepStorageKey } from "../utils/recipe"
-import { parseStepSegments } from "../utils/timer"
+import { stepSegments } from "../utils/timer"
 import { Icon } from "./Icon"
 import { StepTimerChip } from "./StepTimerChip"
 
@@ -45,13 +45,13 @@ export function InstructionStep({ step, index, recipeId, className = "" }: Instr
     : `Step ${stepNumber}${isChecked ? ", completed" : ""}`
 
   const segments = useMemo(() => {
-    const parsed = parseStepSegments(step.text)
+    const parsed = stepSegments(step.text, step.durationSeconds)
     return parsed.map((segment, segIdx) => ({
       ...segment,
       key: `${recipeId}-step-${index}-${segIdx}-${segment.value.slice(0, 10)}`,
       timerId: `${recipeId}-step-${index}-${segIdx}`,
     }))
-  }, [step.text, recipeId, index])
+  }, [step.text, step.durationSeconds, recipeId, index])
 
   const timerLabel = summary ? `Step ${stepNumber}: ${summary}` : `Step ${stepNumber}`
 

@@ -3,12 +3,12 @@ import { mdiCheck, mdiLinkVariant, mdiShareVariant } from "@mdi/js"
 import { useHydrated } from "@tanstack/react-router"
 import { useState } from "react"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import { usePostHog } from "../contexts/AnalyticsContext"
 import { Icon } from "./Icon"
 import { Button } from "./ui/Button"
 
-export function ShareRecipeButton({ recipe }: { recipe: RecipeOutput }) {
+export function ShareRecipeButton({ recipe }: { recipe: RecipeOut }) {
   const posthog = usePostHog()
   const hydrated = useHydrated()
   const supported = hydrated && typeof navigator.share === "function"

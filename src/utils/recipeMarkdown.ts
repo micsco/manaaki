@@ -1,6 +1,6 @@
 import type {
   Nutrition,
-  RecipeOutput,
+  RecipeOut,
   RecipeSettings,
   RecipeSummary,
 } from "../api/generated/types.gen"
@@ -59,9 +59,7 @@ function formatNutritionLines(
     .map(([label, value, unit]) => `- ${label}: ${value} ${unit}`)
 }
 
-function formatServings(
-  recipe: Pick<RecipeOutput, "recipeServings" | "recipeYield">
-): string | null {
+function formatServings(recipe: Pick<RecipeOut, "recipeServings" | "recipeYield">): string | null {
   const yieldText = recipe.recipeYield?.trim()
   if (recipe.recipeServings != null && recipe.recipeServings > 0) {
     return yieldText ? `${recipe.recipeServings} ${yieldText}` : String(recipe.recipeServings)
@@ -101,7 +99,7 @@ function absoluteUrl(baseOrigin: string, path: string | null): string | null {
 }
 
 function recipeFrontmatter(
-  recipe: RecipeOutput,
+  recipe: RecipeOut,
   baseOrigin: string,
   canonicalUrl: string | null
 ): string {
@@ -128,7 +126,7 @@ function recipeFrontmatter(
   ])
 }
 
-export function formatRecipeMarkdown(recipe: RecipeOutput, origin: string): string {
+export function formatRecipeMarkdown(recipe: RecipeOut, origin: string): string {
   const baseOrigin = normalizeOrigin(origin)
   const canonicalUrl =
     recipe.id && recipe.slug ? `${baseOrigin}${recipeUrl(recipe.id, recipe.slug)}` : null

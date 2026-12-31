@@ -5,13 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { getOneApiRecipesSlugGet } from "../api/generated/sdk.gen"
 import type { RecipeSummary } from "../api/generated/types.gen"
+import { fixture } from "../test/fixture"
 import { render, screen, waitFor } from "../test/render"
 import { RecipeCardTimingBadges } from "./RecipeCardTimingBadges"
 
 vi.mock("../api/generated/sdk.gen", () => ({ getOneApiRecipesSlugGet: vi.fn() }))
 
 const getRecipe = vi.mocked(getOneApiRecipesSlugGet)
-const recipe: RecipeSummary = { id: "recipe-id", slug: "soup", totalTime: "30 minutes" }
+const recipe = fixture<RecipeSummary>({ id: "recipe-id", slug: "soup", totalTime: "30 minutes" })
 let intersect: (visible: boolean) => void
 const disconnect = vi.fn()
 
@@ -90,7 +91,14 @@ describe("RecipeCardTimingBadges", () => {
   })
 
   it("shows the cooking time from structured durations", () => {
-    renderBadges({ id: "recipe-id", slug: "soup", prepTimeSeconds: 600, performTimeSeconds: 2400 })
+    renderBadges(
+      fixture<RecipeSummary>({
+        id: "recipe-id",
+        slug: "soup",
+        prepTimeSeconds: 600,
+        performTimeSeconds: 2400,
+      })
+    )
     expect(screen.getByText("50m")).toBeInTheDocument()
   })
 

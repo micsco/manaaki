@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
+import { fixture } from "../test/fixture"
 import { encodeRecipeId } from "./recipe"
 import { buildRecipeJsonLd } from "./recipeStructuredData"
 
@@ -10,7 +11,7 @@ const ORIGIN = "https://manaaki.micsco.nz"
 
 describe("buildRecipeJsonLd", () => {
   it("builds a complete schema.org/Recipe object", () => {
-    const recipe: RecipeOutput = {
+    const recipe = fixture<RecipeOut>({
       id: RECIPE_ID,
       name: "Swedish Meatballs",
       slug: "swedish-meatballs",
@@ -55,7 +56,7 @@ describe("buildRecipeJsonLd", () => {
         sugarContent: "3",
         sodiumContent: "620",
       },
-    }
+    })
 
     const jsonLd = buildRecipeJsonLd(recipe, ORIGIN)
 
@@ -96,14 +97,14 @@ describe("buildRecipeJsonLd", () => {
   })
 
   it("groups titled instructions into HowToSection entries", () => {
-    const recipe: RecipeOutput = {
+    const recipe = fixture<RecipeOut>({
       name: "Layered Pasta",
       recipeInstructions: [
         { title: "Sauce", text: "Simmer tomatoes." },
         { text: "Blend until smooth." },
         { title: "Bake", text: "Bake at 190C for 25 minutes." },
       ],
-    }
+    })
 
     const jsonLd = buildRecipeJsonLd(recipe, ORIGIN)
 
@@ -125,7 +126,7 @@ describe("buildRecipeJsonLd", () => {
   })
 
   it("omits nutrition when showNutrition is disabled and ignores unsafe orgURL schemes", () => {
-    const recipe: RecipeOutput = {
+    const recipe = fixture<RecipeOut>({
       name: "Simple Toast",
       prepTime: "1 hour 5 minutes",
       recipeServings: 2,
@@ -136,7 +137,7 @@ describe("buildRecipeJsonLd", () => {
       orgURL: "javascript:alert(1)",
       settings: { showNutrition: false },
       nutrition: { calories: "200" },
-    }
+    })
 
     const jsonLd = buildRecipeJsonLd(recipe, ORIGIN)
 

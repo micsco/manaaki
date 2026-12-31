@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import type { PlanEntryType, ReadPlanEntry, RecipeOutput } from "../api/generated/types.gen"
+import type { PlanEntryType, PlanEntryOut, RecipeOut } from "../api/generated/types.gen"
 import { usePostHog } from "../contexts/AnalyticsContext"
 import { toIsoDateString } from "../hooks/useMealPlan"
 import { useRecipeDetails } from "../hooks/useRecipeDetails"
@@ -31,8 +31,8 @@ import { MealStory } from "./MealStory"
 type TodayDish = ApplianceDish &
   DishTiming & {
     name: string
-    entry: ReadPlanEntry
-    detail: RecipeOutput | undefined
+    entry: PlanEntryOut
+    detail: RecipeOut | undefined
     headStart: number
     waitingNote: string | null
   }
@@ -47,8 +47,8 @@ function startLabel(startsAt: Date, today: string): string {
 }
 
 function buildDish(
-  entry: ReadPlanEntry,
-  detail: RecipeOutput | undefined,
+  entry: PlanEntryOut,
+  detail: RecipeOut | undefined,
   eatAt: Date,
   headStart: number
 ): TodayDish {
@@ -259,12 +259,12 @@ export function TodayMeal({
   onAddDish,
 }: {
   meal: PlanEntryType
-  entries: ReadPlanEntry[]
+  entries: PlanEntryOut[]
   date: string
   now: Date
   settings: MealSettings
   onSettingsChange: (changes: MealSettings) => void
-  onEdit: (entry: ReadPlanEntry) => void
+  onEdit: (entry: PlanEntryOut) => void
   onAddDish: () => void
 }) {
   const posthog = usePostHog()

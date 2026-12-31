@@ -1,9 +1,11 @@
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
+import type { RecipeOut } from "../api/generated/types.gen"
 import * as parsing from "../api/recipeParsing"
 import { readDraft } from "../hooks/usePersistentDraft"
 import { resetUpdateHoldsForTesting, updateBlockers } from "../pwa/updateHolds"
+import { fixture } from "../test/fixture"
 import { render, screen } from "../test/render"
 import { RecipeRepair } from "./RecipeRepair"
 
@@ -17,11 +19,11 @@ vi.mock("../api/recipeParsing", async original => ({
   parseRecipeIngredients: vi.fn(),
   renameRecipe: vi.fn(),
 }))
-const recipe = {
+const recipe = fixture<RecipeOut>({
   id: "id",
   name: "Lamb and orzo",
   recipeIngredient: [{ note: "275g lamb", referenceId: "ref" }],
-}
+})
 beforeEach(() => {
   vi.mocked(parsing.renameRecipe).mockResolvedValue(recipe)
 })

@@ -1,4 +1,4 @@
-import type { RecipeSummary, RecipeTool } from "../api/generated/types.gen"
+import type { RecipeSummary, ToolOut } from "../api/generated/types.gen"
 import { recipeUrl } from "./recipe"
 
 export type CookingMethod = "oven" | "airFryer" | "slowCooker"
@@ -25,7 +25,7 @@ export const METHOD_TOOL_SLUGS: [CookingMethod, string][] = [
 type VersionedRecipe = {
   id?: string | null
   slug?: string | null
-  tools?: Pick<RecipeTool, "slug" | "name">[] | null
+  tools?: Pick<ToolOut, "slug" | "name">[] | null
   extras?: Record<string, unknown> | null
 }
 
@@ -36,7 +36,7 @@ export type RecipeVersion = {
   recipeId: string
 }
 
-function toolSlug(tool: Pick<RecipeTool, "slug" | "name">): string {
+function toolSlug(tool: Pick<ToolOut, "slug" | "name">): string {
   return (tool.slug || tool.name || "").trim().toLowerCase().replace(/\s+/g, "-")
 }
 

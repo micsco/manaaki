@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { createParser, useQueryState } from "nuqs"
 import { useState } from "react"
 
-import type { ReadPlanEntry } from "../api/generated/types.gen"
+import type { PlanEntryOut } from "../api/generated/types.gen"
 import { mealPlanQueryOptions, todayIsoDateString, toIsoDateString } from "../hooks/useMealPlan"
 import { usePersistentDraft } from "../hooks/usePersistentDraft"
 import { mealTypes } from "../utils/mealTypes"
@@ -234,7 +234,7 @@ export function WeeklyMealPlan() {
   )
 }
 
-function RecentMeals({ onEdit }: { onEdit: (entry: ReadPlanEntry) => void }) {
+function RecentMeals({ onEdit }: { onEdit: (entry: PlanEntryOut) => void }) {
   const today = todayIsoDateString()
   const start = new Date(`${today}T00:00:00`)
   start.setDate(start.getDate() - 7)

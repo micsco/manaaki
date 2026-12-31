@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
+import { fixture } from "../test/fixture"
 import { encodeRecipeId } from "../utils/recipe"
 import { Route as RecipeDetailRoute } from "./recipes.$id.$slug"
 import { Route as RecipesIndexRoute } from "./recipes.index"
@@ -10,14 +11,14 @@ const ENCODED_ID = encodeRecipeId(RECIPE_ID)
 
 describe("recipe route head discovery metadata", () => {
   it("emits schema.org/Recipe JSON-LD, description, canonical link, and markdown alternate link", () => {
-    const loaderData: RecipeOutput = {
+    const loaderData = fixture<RecipeOut>({
       id: RECIPE_ID,
       name: "Swedish Meatballs",
       slug: "swedish-meatballs",
       description: "Juicy meatballs in creamy gravy.",
       recipeIngredient: [{ display: "500g beef mince" }],
       recipeInstructions: [{ text: "Bake for 20 minutes." }],
-    }
+    })
 
     const headFn = RecipeDetailRoute.options.head
     expect(headFn).toBeDefined()
@@ -60,7 +61,7 @@ describe("recipe route head discovery metadata", () => {
   })
 
   it("marks recipes saved from other websites noindex and credits the source in JSON-LD", () => {
-    const loaderData: RecipeOutput = {
+    const loaderData = {
       id: RECIPE_ID,
       name: "Swedish Meatballs",
       slug: "swedish-meatballs",

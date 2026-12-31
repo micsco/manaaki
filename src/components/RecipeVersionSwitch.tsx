@@ -1,6 +1,6 @@
 import { Link, useHydrated } from "@tanstack/react-router"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import { usePostHog } from "../contexts/AnalyticsContext"
 import { useRecipeList } from "../hooks/useRecipeList"
 import { recipeVersions } from "../utils/recipeVersions"
@@ -8,7 +8,7 @@ import { recipeVersions } from "../utils/recipeVersions"
 const segment =
   "inline-flex min-h-9 items-center rounded-full px-3.5 font-sans text-sm font-semibold"
 
-export function RecipeVersionSwitch({ recipe }: { recipe: RecipeOutput }) {
+export function RecipeVersionSwitch({ recipe }: { recipe: RecipeOut }) {
   const hydrated = useHydrated()
   const recipes = useRecipeList()
   const posthog = usePostHog()

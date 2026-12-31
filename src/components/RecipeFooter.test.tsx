@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
+import { fixture } from "../test/fixture"
 import { render, screen } from "../test/render"
 import { RecipeFooter } from "./RecipeFooter"
 
@@ -8,14 +9,14 @@ vi.mock("../hooks/useGroupSlug", () => ({
   useGroupSlug: () => "scottfamily",
 }))
 
-const recipe: RecipeOutput = {
+const recipe = fixture<RecipeOut>({
   id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
   slug: "banana-bread",
   name: "Banana Bread",
   recipeIngredient: [],
   recipeInstructions: [],
   notes: [],
-}
+})
 
 describe("RecipeFooter", () => {
   it("renders the source as a cleaned domain linking to the full URL", () => {
@@ -54,7 +55,7 @@ describe("RecipeFooter", () => {
   })
 
   it("does not render the Mealie link when the recipe has no slug", () => {
-    render(<RecipeFooter recipe={{ ...recipe, slug: undefined }} />)
+    render(<RecipeFooter recipe={{ ...recipe, slug: "" }} />)
     expect(screen.queryByRole("link", { name: /view in mealie/i })).not.toBeInTheDocument()
   })
 })

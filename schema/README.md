@@ -1,8 +1,8 @@
 # Mealie API schema
 
-`mealie-v3.29.0.openapi.json` is the public OpenAPI document retrieved from
-https://mealie.scottfamily.nz/openapi.json on 2026-10-25. Its `info.version` is
-`v3.29.0`. It contains API definitions, not household data or credentials.
+`mealie-v3.33.0.openapi.json` is the public OpenAPI document retrieved from
+https://mealie.scottfamily.nz/openapi.json on 2026-12-31. Its `info.version` is
+`v3.33.0`. It contains API definitions, not household data or credentials.
 
 `pnpm generate` uses this checked-in release snapshot. Do not generate against
 the demo server: it tracks nightly and can differ from the installed release.
@@ -21,3 +21,16 @@ parseable time into those fields and cleared the matching text field, so the
 text fields only hold times that are not a clear duration, such as "overnight".
 Read times through `recipeTimes` in `src/utils/recipe.ts`, which prefers the
 seconds fields and falls back to the text.
+
+3.31.0 removed `cookTime` in favour of `performTime`. 3.30.0 added
+`durationSeconds` to recipe steps; `stepSegments` in `src/utils/timer.ts` offers
+it as a timer when the step text gives no time of its own.
+
+3.30.0 also added whole-week meal plan entries, which have an `endDate`. They are
+left out of `/api/households/mealplans` unless `include_week_entries` is set, so
+Manaaki does not show them.
+
+Creating units needs the "organise" permission from 3.30.0, as foods already did.
+
+Response types mark defaulted fields as required from 3.31.0. Build partial test
+data with `fixture` from `src/test/fixture.ts`.

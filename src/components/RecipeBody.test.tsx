@@ -1,8 +1,9 @@
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { describe, expect, it, vi } from "vitest"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { CategoryOut, RecipeOut, TagOut } from "../api/generated/types.gen"
 import { CookModeProvider } from "../contexts/CookModeContext"
+import { fixture } from "../test/fixture"
 import { render, screen } from "../test/render"
 import { RecipeBody } from "./RecipeBody"
 
@@ -12,7 +13,7 @@ vi.mock("../hooks/useGroupSlug", () => ({
   useGroupSlug: () => "scottfamily",
 }))
 
-const minimalRecipe: RecipeOutput = {
+const minimalRecipe = fixture<RecipeOut>({
   id: "recipe-1",
   slug: "pasta",
   name: "Pasta",
@@ -29,7 +30,7 @@ const minimalRecipe: RecipeOutput = {
   ],
   recipeInstructions: [{ id: "step-1", text: "Boil water.", title: null }],
   notes: [],
-}
+})
 
 function CookModeWrapper({
   children,
@@ -60,7 +61,7 @@ describe("RecipeBody", () => {
     })
 
     it("renders the source as the cleaned domain linking to the full URL", () => {
-      const recipeWithSource: RecipeOutput = {
+      const recipeWithSource: RecipeOut = {
         ...minimalRecipe,
         orgURL: "https://www.example.com/pasta",
       }
@@ -75,7 +76,7 @@ describe("RecipeBody", () => {
     })
 
     it("renders notes when present", () => {
-      const recipeWithNotes: RecipeOutput = {
+      const recipeWithNotes: RecipeOut = {
         ...minimalRecipe,
         notes: [{ title: "Tip", text: "Use fresh pasta." }],
       }
@@ -84,7 +85,7 @@ describe("RecipeBody", () => {
     })
 
     it("renders no ingredient or method sections when there are none", () => {
-      const emptyRecipe: RecipeOutput = {
+      const emptyRecipe: RecipeOut = {
         ...minimalRecipe,
         recipeIngredient: [],
         recipeInstructions: [],
@@ -101,7 +102,7 @@ describe("RecipeBody", () => {
     })
 
     it("renders a Description tab when the recipe has a description", () => {
-      const recipeWithDesc: RecipeOutput = {
+      const recipeWithDesc: RecipeOut = {
         ...minimalRecipe,
         description: "A simple pasta recipe.",
       }
@@ -110,9 +111,11 @@ describe("RecipeBody", () => {
     })
 
     it("renders a Description tab when the recipe has categories", () => {
-      const recipeWithCats: RecipeOutput = {
+      const recipeWithCats: RecipeOut = {
         ...minimalRecipe,
-        recipeCategory: [{ id: "c1", slug: "dinner", name: "Dinner", groupId: "g1" }],
+        recipeCategory: fixture<CategoryOut[]>([
+          { id: "c1", slug: "dinner", name: "Dinner", groupId: "g1" },
+        ]),
       }
       render(<RecipeBody recipe={recipeWithCats} />)
       expect(screen.getByRole("tab", { name: /description/i })).toBeInTheDocument()
@@ -124,11 +127,13 @@ describe("RecipeBody", () => {
     })
 
     it("renders description and tags in the desktop description row", () => {
-      const recipeWithAll: RecipeOutput = {
+      const recipeWithAll: RecipeOut = {
         ...minimalRecipe,
         description: "A rich pasta.",
-        recipeCategory: [{ id: "c1", slug: "dinner", name: "Dinner", groupId: "g1" }],
-        tags: [{ id: "t1", slug: "italian", name: "Italian", groupId: "g1" }],
+        recipeCategory: fixture<CategoryOut[]>([
+          { id: "c1", slug: "dinner", name: "Dinner", groupId: "g1" },
+        ]),
+        tags: fixture<TagOut[]>([{ id: "t1", slug: "italian", name: "Italian", groupId: "g1" }]),
       }
       render(<RecipeBody recipe={recipeWithAll} />)
       expect(screen.getAllByText("A rich pasta.").length).toBeGreaterThan(0)
@@ -137,7 +142,7 @@ describe("RecipeBody", () => {
     })
 
     it("renders the nutrition panel when showNutrition is true and data is present", () => {
-      const recipeWithNutrition: RecipeOutput = {
+      const recipeWithNutrition: RecipeOut = {
         ...minimalRecipe,
         nutrition: {
           calories: "400",
@@ -154,7 +159,7 @@ describe("RecipeBody", () => {
     })
 
     it("does not render the nutrition panel when showNutrition is false", () => {
-      const recipeWithNutrition: RecipeOutput = {
+      const recipeWithNutrition: RecipeOut = {
         ...minimalRecipe,
         nutrition: {
           calories: "400",
@@ -171,7 +176,7 @@ describe("RecipeBody", () => {
 
   describe("cook mode", () => {
     it("does not render source link in cook mode", () => {
-      const recipeWithSource: RecipeOutput = {
+      const recipeWithSource: RecipeOut = {
         ...minimalRecipe,
         orgURL: "https://example.com/pasta",
       }
@@ -189,7 +194,7 @@ describe("RecipeBody", () => {
     })
 
     it("does not render the nutrition panel in cook mode", () => {
-      const recipeWithNutrition: RecipeOutput = {
+      const recipeWithNutrition: RecipeOut = {
         ...minimalRecipe,
         nutrition: { calories: "400", proteinContent: "30" },
         settings: { showNutrition: true },

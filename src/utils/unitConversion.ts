@@ -1,4 +1,4 @@
-import type { CreateIngredientUnit, IngredientUnitOutput } from "../api/generated/types.gen"
+import type { IngredientUnitCreate, IngredientUnitOutOutput } from "../api/generated/types.gen"
 
 export type UnitSystem = "metric" | "us"
 export type UnitPreference = UnitSystem | "as-written"
@@ -7,7 +7,7 @@ export const DEFAULT_UNIT_PREFERENCE: UnitPreference = "metric"
 export const UNIT_PREFERENCES: readonly UnitPreference[] = ["metric", "us", "as-written"]
 const UNIT_SYSTEMS: readonly UnitSystem[] = ["metric", "us"]
 
-export type IngredientUnit = IngredientUnitOutput | CreateIngredientUnit
+export type IngredientUnit = IngredientUnitOutOutput | IngredientUnitCreate
 
 export type Amount = {
   quantity?: number | null
@@ -200,7 +200,7 @@ function roundForDisplay(units: DisplayUnit[], baseAmount: number) {
   return { unit, quantity: finestFraction(value) }
 }
 
-function toIngredientUnit(unit: DisplayUnit): CreateIngredientUnit {
+function toIngredientUnit(unit: DisplayUnit): IngredientUnitCreate {
   return {
     name: unit.name,
     pluralName: unit.pluralName,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import type { RecipeOutput, RecipeSummary } from "../api/generated/types.gen"
+import type { RecipeOut, RecipeSummary } from "../api/generated/types.gen"
+import { fixture } from "../test/fixture"
 import { encodeRecipeId } from "./recipe"
 import { formatLlmsTxt, formatRecipeMarkdown } from "./recipeMarkdown"
 
@@ -10,7 +11,7 @@ const ORIGIN = "https://manaaki.micsco.nz"
 
 describe("formatRecipeMarkdown", () => {
   it("renders metadata, grouped ingredients, numbered steps, notes, and nutrition", () => {
-    const recipe: RecipeOutput = {
+    const recipe = fixture<RecipeOut>({
       id: RECIPE_ID,
       name: "Sticky Beef",
       slug: "sticky-beef",
@@ -41,7 +42,7 @@ describe("formatRecipeMarkdown", () => {
       notes: [{ title: "Tip", text: "Serve immediately with steamed rice." }],
       settings: { showNutrition: true },
       nutrition: { calories: "510", proteinContent: "36" },
-    }
+    })
 
     const markdown = formatRecipeMarkdown(recipe, `${ORIGIN}/`)
     const encoded = encodeRecipeId(RECIPE_ID)
@@ -72,11 +73,11 @@ describe("formatRecipeMarkdown", () => {
 
   it("omits nutrition when showNutrition is false", () => {
     const markdown = formatRecipeMarkdown(
-      {
+      fixture<RecipeOut>({
         name: "Plain Rice",
         settings: { showNutrition: false },
         nutrition: { calories: "200" },
-      },
+      }),
       ORIGIN
     )
 
@@ -85,7 +86,7 @@ describe("formatRecipeMarkdown", () => {
 
   it("opens with YAML frontmatter carrying the canonical URL, source and attribution", () => {
     const markdown = formatRecipeMarkdown(
-      {
+      fixture<RecipeOut>({
         id: RECIPE_ID,
         name: 'Nan\'s "Best" Scones',
         slug: "scones",
@@ -98,7 +99,7 @@ describe("formatRecipeMarkdown", () => {
         tags: [],
         dateAdded: "2025-01-02",
         orgURL: "https://www.bbcgoodfood.com/recipes/scones",
-      },
+      }),
       ORIGIN
     )
     const encoded = encodeRecipeId(RECIPE_ID)
@@ -125,7 +126,7 @@ describe("formatRecipeMarkdown", () => {
 
   it("leaves source and attribution out for the household's own recipes", () => {
     const markdown = formatRecipeMarkdown(
-      { id: RECIPE_ID, name: "Family Stew", slug: "family-stew" },
+      fixture<RecipeOut>({ id: RECIPE_ID, name: "Family Stew", slug: "family-stew" }),
       ORIGIN
     )
 
@@ -137,7 +138,7 @@ describe("formatRecipeMarkdown", () => {
 
 describe("formatLlmsTxt", () => {
   it("groups recipes by primary category with Other last and links to .md URLs", () => {
-    const recipes: RecipeSummary[] = [
+    const recipes = fixture<RecipeSummary[]>([
       {
         id: RECIPE_ID,
         name: "Zesty Quinoa",
@@ -156,7 +157,7 @@ describe("formatLlmsTxt", () => {
         recipeCategory: [{ name: "Mains", slug: "mains" }],
         orgURL: "https://www.bbc.co.uk/food/recipes/baked_cod",
       },
-    ]
+    ])
 
     const txt = formatLlmsTxt(recipes, ORIGIN)
     const encodedFirst = encodeRecipeId(RECIPE_ID)

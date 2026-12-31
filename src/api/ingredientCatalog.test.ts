@@ -35,6 +35,15 @@ it("creates only the requested missing record and reports failures", async () =>
   expect(await createIngredientMatch("unit", " cup ")).toEqual({ id: "new", name: "cup" })
   await expect(createIngredientMatch("unit", "cup")).rejects.toThrow("Could not create")
 })
+it("explains when Mealie refuses a new unit because of permissions", async () => {
+  vi.mocked(sdk.createOneApiUnitsPost).mockResolvedValueOnce({
+    error: {},
+    response: new Response(null, { status: 403 }),
+  } as never)
+  await expect(createIngredientMatch("unit", "sprig")).rejects.toThrow(
+    "You don't have permission to add a new unit"
+  )
+})
 it("does not create duplicates when the catalog cannot be checked", async () => {
   vi.mocked(sdk.getAllApiFoodsGet).mockResolvedValue({ error: {} } as never)
   await expect(createIngredientMatch("food", "new")).rejects.toThrow("Could not load")

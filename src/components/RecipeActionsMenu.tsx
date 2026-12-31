@@ -1,14 +1,14 @@
 import { Popover } from "@base-ui/react/popover"
 import { mdiDotsHorizontal } from "@mdi/js"
 
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import { useCurrentUser } from "../hooks/useCurrentUser"
 import { AddToShoppingListButton } from "./AddToShoppingListButton"
 import { Icon } from "./Icon"
 import { RecipeRepair } from "./RecipeRepair"
 import { RecipeVersionAction } from "./RecipeVersionAction"
 
-export function RecipeActionsMenu({ recipe }: { recipe: RecipeOutput }) {
+export function RecipeActionsMenu({ recipe }: { recipe: RecipeOut }) {
   const current = useCurrentUser()
   if (!current || current.isAnonymous) return null
   return (

@@ -33,6 +33,10 @@ export async function createIngredientMatch(
     kind === "food"
       ? await createOneApiFoodsPost({ body: { name: trimmed } })
       : await createOneApiUnitsPost({ body: { name: trimmed } })
+  if (result.response?.status === 403)
+    throw new Error(
+      `You don't have permission to add a new ${kind}. Choose an existing match, or ask a Mealie admin to let you organise the group's data.`
+    )
   if (result.error || !result.data)
     throw new Error(`Could not create this ${kind}. Choose an existing match or try again.`)
   return result.data

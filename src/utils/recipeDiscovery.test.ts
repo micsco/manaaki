@@ -1,28 +1,33 @@
 import { describe, expect, it } from "vitest"
 
-import type { RecipeTimelineEventOut } from "../api/generated/types.gen"
+import type { RecipeSummary, RecipeTimelineEventOut } from "../api/generated/types.gen"
+import { fixture } from "../test/fixture"
 import { buildRecipeDiscovery } from "./recipeDiscovery"
 
 const now = new Date("2026-09-26T12:00:00")
-const recipes = ["recent", "forgotten", "seasonal", "never"].map(id => ({ id, slug: id, name: id }))
+const recipes = ["recent", "forgotten", "seasonal", "never"].map(id =>
+  fixture<RecipeSummary>({ id, slug: id, name: id })
+)
 function cooks(
   recipeId: string,
   dates: string[],
   extra: Partial<RecipeTimelineEventOut> = {}
 ): RecipeTimelineEventOut[] {
-  return dates.map((date, i) => ({
-    id: `${recipeId}-${i}`,
-    recipeId,
-    householdId: "home",
-    groupId: "group",
-    userId: "cook",
-    eventType: "info",
-    subject: "Mike made this for dinner",
-    timestamp: `${date}T12:00:00`,
-    createdAt: "",
-    updatedAt: "",
-    ...extra,
-  }))
+  return dates.map((date, i) =>
+    fixture<RecipeTimelineEventOut>({
+      id: `${recipeId}-${i}`,
+      recipeId,
+      householdId: "home",
+      groupId: "group",
+      userId: "cook",
+      eventType: "info",
+      subject: "Mike made this for dinner",
+      timestamp: `${date}T12:00:00`,
+      createdAt: "",
+      updatedAt: "",
+      ...extra,
+    })
+  )
 }
 function rank(events: RecipeTimelineEventOut[]) {
   return buildRecipeDiscovery(recipes, events, "home", ["recent"], now)
@@ -101,7 +106,9 @@ it("handles seasonal windows crossing a year boundary", () => {
 })
 
 it("caps rows at six and breaks tied scores deterministically", () => {
-  const many = Array.from({ length: 8 }, (_, i) => ({ id: `id${i}`, slug: `id${i}` }))
+  const many = Array.from({ length: 8 }, (_, i) =>
+    fixture<RecipeSummary>({ id: `id${i}`, slug: `id${i}` })
+  )
   const events = many.flatMap(recipe => cooks(recipe.id, ["2026-09-01", "2026-09-02"]))
   const first = buildRecipeDiscovery(many, events, "home", [], now)
   const reversed = buildRecipeDiscovery(

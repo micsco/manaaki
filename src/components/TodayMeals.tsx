@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Link, useHydrated } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 
-import type { ReadPlanEntry } from "../api/generated/types.gen"
+import type { PlanEntryOut } from "../api/generated/types.gen"
 import { mealPlanQueryOptions, toIsoDateString } from "../hooks/useMealPlan"
 import { useNow } from "../hooks/useNow"
 import { usePersistentDraft } from "../hooks/usePersistentDraft"
@@ -35,7 +35,7 @@ function NothingPlanned({
   upcoming,
   onAdd,
 }: {
-  upcoming: ReadPlanEntry | undefined
+  upcoming: PlanEntryOut | undefined
   onAdd: () => void
 }) {
   return (

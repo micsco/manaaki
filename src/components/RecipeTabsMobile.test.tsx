@@ -3,12 +3,13 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { describe, expect, it } from "vitest"
 
 import type {
-  RecipeCategory,
+  CategoryOut,
   RecipeIngredientOutput,
   RecipeStep,
-  RecipeTag,
+  TagOut,
 } from "../api/generated/types.gen"
 import { CookModeProvider } from "../contexts/CookModeContext"
+import { fixture } from "../test/fixture"
 import { render, screen } from "../test/render"
 import { RecipeTabsMobile } from "./RecipeTabsMobile"
 
@@ -26,11 +27,11 @@ const ingredients: RecipeIngredientOutput[] = [
 
 const instructions: RecipeStep[] = [{ id: "step-1", text: "Boil water.", title: null }]
 
-const categories: RecipeCategory[] = [
+const categories = fixture<CategoryOut[]>([
   { id: "cat-1", slug: "midweek", name: "Midweek Meals", groupId: "g1" },
-]
+])
 
-const tags: RecipeTag[] = [{ id: "tag-1", slug: "chicken", name: "Chicken", groupId: "g1" }]
+const tags = fixture<TagOut[]>([{ id: "tag-1", slug: "chicken", name: "Chicken", groupId: "g1" }])
 
 function Wrapper({ children }: { children: React.ReactNode }) {
   return (

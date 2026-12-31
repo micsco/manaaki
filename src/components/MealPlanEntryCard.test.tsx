@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 
-import type { ReadPlanEntry } from "../api/generated/types.gen"
+import type { PlanEntryOut } from "../api/generated/types.gen"
+import { type DeepPartial, fixture } from "../test/fixture"
 import { render, screen } from "../test/render"
 import { entryTitle, MealPlanEntryCard } from "./MealPlanEntryCard"
 
@@ -16,15 +17,15 @@ vi.mock("@tanstack/react-router", async importOriginal => {
   }
 })
 
-function makeEntry(overrides: Partial<ReadPlanEntry> = {}): ReadPlanEntry {
-  return {
+function makeEntry(overrides: DeepPartial<PlanEntryOut> = {}): PlanEntryOut {
+  return fixture<PlanEntryOut>({
     id: 1,
     date: "2024-02-25",
     groupId: "group-1",
     userId: "user-1",
     householdId: "household-1",
     ...overrides,
-  }
+  })
 }
 
 describe("entryTitle", () => {

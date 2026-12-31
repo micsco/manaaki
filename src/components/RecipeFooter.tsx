@@ -1,11 +1,11 @@
-import type { RecipeOutput } from "../api/generated/types.gen"
+import type { RecipeOut } from "../api/generated/types.gen"
 import { usePostHog } from "../contexts/AnalyticsContext"
 import { useGroupSlug } from "../hooks/useGroupSlug"
 import { displayDomain, mealieRecipeUrl, safeExternalUrl } from "../utils/recipe"
 import { MealieLogo } from "./MealieLogo"
 import { RecipeNotes } from "./RecipeNotes"
 
-export function RecipeFooter({ recipe }: { recipe: RecipeOutput }) {
+export function RecipeFooter({ recipe }: { recipe: RecipeOut }) {
   const groupSlug = useGroupSlug()
   const mealieUrl = mealieRecipeUrl(recipe.slug, groupSlug)
   const sourceDomain = displayDomain(recipe.orgURL)

@@ -8,9 +8,10 @@ import {
   getAllApiRecipesGet,
   updateOneApiHouseholdsMealplansItemIdPut,
 } from "../api/generated/sdk.gen"
-import type { ReadPlanEntry } from "../api/generated/types.gen"
+import type { PlanEntryOut } from "../api/generated/types.gen"
 import { toIsoDateString } from "../hooks/useMealPlan"
 import { resetUpdateHoldsForTesting, updateBlockers } from "../pwa/updateHolds"
+import { fixture } from "../test/fixture"
 import { render, screen, waitFor, within } from "../test/render"
 import { useWeather } from "../weather/useWeather"
 import { MealPlanDialog } from "./MealPlanDialog"
@@ -24,7 +25,7 @@ vi.mock("../api/generated/sdk.gen", () => ({
   getAllApiRecipesGet: vi.fn(),
   updateOneApiHouseholdsMealplansItemIdPut: vi.fn(),
 }))
-const entry: ReadPlanEntry = {
+const entry = fixture<PlanEntryOut>({
   id: 12,
   groupId: "group",
   userId: "user",
@@ -34,7 +35,7 @@ const entry: ReadPlanEntry = {
   recipeId: "salad",
   title: "Salad",
   text: "Use greens first",
-}
+})
 beforeEach(() => {
   vi.mocked(deleteOneApiHouseholdsMealplansItemIdDelete).mockResolvedValue({} as never)
   vi.mocked(useWeather).mockReturnValue({
