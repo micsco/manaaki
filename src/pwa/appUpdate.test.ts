@@ -6,12 +6,12 @@ import {
   LOOP_GUARD_MS,
   markUpdatePending,
   onUpdatePending,
-  quietRequestsBeforeUpdate,
   recentlyAttemptedUpdate,
   resetAppUpdateForTesting,
   takeAppliedUpdate,
   updatePendingSince,
 } from "./appUpdate"
+import { resetReadGateForTesting, throughReadGate } from "./readGate"
 
 const reload = vi.fn()
 const assign = vi.fn()
@@ -24,6 +24,7 @@ beforeEach(() => {
 
 afterEach(() => {
   resetAppUpdateForTesting()
+  resetReadGateForTesting()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -88,16 +89,16 @@ describe("applyAppUpdate", () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
-  it("lets requests settle before the new version takes over", async () => {
-    let settle = () => {}
-    quietRequestsBeforeUpdate(() => new Promise<void>(resolve => (settle = resolve)))
+  it("lets a running read finish before the new version takes over", async () => {
+    let respond = () => {}
+    void throughReadGate(() => new Promise<void>(resolve => (respond = resolve)))
     const postMessage = vi.fn()
     const activate = stubWorker({ postMessage })
     postMessage.mockImplementation(() => activate())
     const applying = applyAppUpdate("idle")
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await new Promise(resolve => setTimeout(resolve, 40))
     expect(postMessage).not.toHaveBeenCalled()
-    settle()
+    respond()
     await applying
     expect(postMessage).toHaveBeenCalledTimes(1)
     expect(reload).toHaveBeenCalledTimes(1)

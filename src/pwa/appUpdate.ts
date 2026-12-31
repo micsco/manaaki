@@ -1,3 +1,5 @@
+import { closeReadGate } from "./readGate"
+
 export type UpdateTrigger =
   | "launch"
   | "navigation"
@@ -28,7 +30,6 @@ export const LOOP_GUARD_MS = 5 * 60 * 1000
 let pendingSince: number | null = null
 let pendingSource: UpdateSource | null = null
 let applying = false
-let quietRequests: (() => Promise<void>) | null = null
 
 export function currentBuildSha() {
   return (import.meta.env.VITE_BUILD_GIT_SHORT_SHA as string | undefined) || null
@@ -52,13 +53,6 @@ export function updatePendingSince() {
 
 export function updatePendingSource() {
   return pendingSource
-}
-
-export function quietRequestsBeforeUpdate(quiet: () => Promise<void>) {
-  quietRequests = quiet
-  return () => {
-    if (quietRequests === quiet) quietRequests = null
-  }
 }
 
 export function isApplyingAppUpdate() {
@@ -102,8 +96,8 @@ async function activateWaitingWorker(): Promise<WorkerActivation> {
   const registration = await navigator.serviceWorker.getRegistration()
   const waiting = registration?.waiting
   if (!waiting) return "none-waiting"
-  // Chrome can fail to hand over while the old worker is handling a request
-  await quietRequests?.()
+  // Chrome can fail to hand over when the old worker is asked for something at the same moment
+  await closeReadGate()
   return new Promise<WorkerActivation>(resolve => {
     const timeout = window.setTimeout(() => resolve("timeout"), ACTIVATION_TIMEOUT_MS)
     navigator.serviceWorker.addEventListener(
@@ -144,5 +138,4 @@ export function resetAppUpdateForTesting() {
   pendingSince = null
   pendingSource = null
   applying = false
-  quietRequests = null
 }
