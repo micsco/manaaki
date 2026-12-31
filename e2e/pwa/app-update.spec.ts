@@ -107,9 +107,9 @@ for (const path of ["/recipes", "/plan", "/shopping", recipeUrl]) {
       window.dispatchEvent(new Event("pointerdown"))
     })
     await publishRelease(page)
-    await page.clock.runFor("09:00")
+    await page.clock.fastForward("09:00")
     expect(await page.evaluate(() => "stillOldPage" in window)).toBe(true)
-    await page.clock.runFor("02:00")
+    await page.clock.fastForward("02:00")
     await expect
       .poll(() => page.evaluate(() => "stillOldPage" in window).catch(() => true))
       .toBe(false)

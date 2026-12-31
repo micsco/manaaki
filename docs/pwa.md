@@ -39,6 +39,10 @@ Components opt in with `useHoldAppUpdate`; writes through the API client are hel
 automatically. If an update has been held for 12 hours, a quiet **Update** prompt
 appears instead.
 
+Before the new version takes over, background refreshes pause and any running one gets
+up to a second to finish. Chrome occasionally fails to hand over while the old service
+worker is handling a request, which left the page waiting for the three-second fallback.
+
 Unfinished text in forms and the AI recipe-version review are saved as drafts
 (`usePersistentDraft`, 24-hour expiry, cleared on sign-out), so a reload brings them
 back. A missing lazy-loaded file after a deploy triggers one reload to fetch the new

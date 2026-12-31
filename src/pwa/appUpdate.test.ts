@@ -6,6 +6,7 @@ import {
   LOOP_GUARD_MS,
   markUpdatePending,
   onUpdatePending,
+  quietRequestsBeforeUpdate,
   recentlyAttemptedUpdate,
   resetAppUpdateForTesting,
   takeAppliedUpdate,
@@ -84,6 +85,21 @@ describe("applyAppUpdate", () => {
     const applying = applyAppUpdate("idle")
     await vi.advanceTimersByTimeAsync(3000)
     await applying
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it("lets requests settle before the new version takes over", async () => {
+    let settle = () => {}
+    quietRequestsBeforeUpdate(() => new Promise<void>(resolve => (settle = resolve)))
+    const postMessage = vi.fn()
+    const activate = stubWorker({ postMessage })
+    postMessage.mockImplementation(() => activate())
+    const applying = applyAppUpdate("idle")
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(postMessage).not.toHaveBeenCalled()
+    settle()
+    await applying
+    expect(postMessage).toHaveBeenCalledTimes(1)
     expect(reload).toHaveBeenCalledTimes(1)
   })
 

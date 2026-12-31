@@ -23,8 +23,10 @@ import { useAutoUpdate } from "../hooks/useAutoUpdate"
 import { pruneExpiredDrafts } from "../hooks/usePersistentDraft"
 import { queryClient } from "../lib/queryClient"
 import manaakiLogoUrl from "../manaaki.svg?url"
+import { quietRequestsBeforeUpdate } from "../pwa/appUpdate"
 import { registerOfflineSupport } from "../pwa/client"
 import { trackInstallation } from "../pwa/install"
+import { quietQueries } from "../pwa/quietQueries"
 import { warmVisiblePage } from "../pwa/warmPage"
 
 import "@fontsource-variable/inter/wght.css"
@@ -65,6 +67,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function AutoUpdate() {
   useAutoUpdate(useRouter(), usePostHog())
+  useEffect(() => quietRequestsBeforeUpdate(() => quietQueries(queryClient)), [])
   return null
 }
 
