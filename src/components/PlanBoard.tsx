@@ -25,7 +25,7 @@ import {
 import { CSS } from "@dnd-kit/utilities"
 import { mdiDragVertical } from "@mdi/js"
 import { useQueryClient } from "@tanstack/react-query"
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 
 import { reorderApiHouseholdsMealplansReorderPut } from "../api/generated/sdk.gen"
 import type { PlanEntryOut } from "../api/generated/types.gen"
@@ -106,6 +106,7 @@ function SortableMeal({
             ref={setActivatorNodeRef}
             {...attributes}
             {...listeners}
+            data-move-handle={entry.id}
             aria-label={`Move ${entryTitle(entry)}`}
             title="Drag to another place or day"
             className="inline-flex size-11 cursor-grab touch-none items-center justify-center rounded-full text-gray-500 hover:bg-gray-800 hover:text-white focus-visible:bg-gray-800 focus-visible:outline-2 focus-visible:outline-orange-400"
@@ -149,15 +150,24 @@ export function PlanBoard({
 }) {
   const queryClient = useQueryClient()
   const [activeId, setActiveId] = useState<number | null>(null)
-  const [draggedLists, setDraggedLists] = useState<PlanLists | null>(null)
+  const [dragged, setDragged] = useState<{ lists: PlanLists; from: PlanEntryOut[] } | null>(null)
   const [saving, setSaving] = useState(false)
+  const board = useRef<HTMLDivElement>(null)
+  const movedByKeyboard = useRef<number | null>(null)
   useHoldAppUpdate(saving || activeId !== null, "moving a planned meal")
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
+  useEffect(() => {
+    if (activeId !== null || movedByKeyboard.current === null) return
+    const handle = `[data-move-handle="${movedByKeyboard.current}"]`
+    movedByKeyboard.current = null
+    if (document.activeElement === document.body)
+      board.current?.querySelector<HTMLElement>(handle)?.focus()
+  }, [activeId])
   const savedLists = planLists(slots, entries)
-  const lists = draggedLists ?? savedLists
+  const lists = dragged?.from === entries ? dragged.lists : savedLists
   const byId = new Map(entries.map(entry => [entry.id, entry]))
   const active = activeId === null ? undefined : byId.get(activeId)
 
@@ -187,33 +197,32 @@ export function PlanBoard({
 
   function stopDragging() {
     setActiveId(null)
-    setDraggedLists(null)
+    setDragged(null)
   }
 
   function moveBetweenSlots({ active, over }: DragOverEvent) {
     if (!over || typeof active.id !== "number") return
     if (slotHolding(lists, active.id) === slotHolding(lists, over.id)) return
-    setDraggedLists(moveEntry(lists, active.id, over.id))
+    setDragged({ lists: moveEntry(lists, active.id, over.id), from: entries })
   }
 
   async function drop({ active, over }: DragEndEvent) {
     setActiveId(null)
     if (!over || typeof active.id !== "number") {
-      setDraggedLists(null)
+      setDragged(null)
       return
     }
     const next = moveEntry(lists, active.id, over.id)
     const changes = changedSlots(savedLists, next)
     if (changes.length === 0) {
-      setDraggedLists(null)
+      setDragged(null)
       return
     }
-    setDraggedLists(next)
+    setDragged({ lists: next, from: entries })
     setSaving(true)
     const { queryKey } = mealPlanQueryOptions(range.start, range.end)
     await queryClient.cancelQueries({ queryKey })
     queryClient.setQueryData(queryKey, current => current && applyOrder(current, changes))
-    setDraggedLists(null)
     try {
       const result = await reorderApiHouseholdsMealplansReorderPut({ body: changes })
       if (result.error !== undefined) {
@@ -233,6 +242,7 @@ export function PlanBoard({
         description: "Your plan hasn't changed. Please try again.",
       })
     } finally {
+      setDragged(null)
       setSaving(false)
       void queryClient.invalidateQueries({ queryKey: ["mealplan"] })
     }
@@ -251,37 +261,41 @@ export function PlanBoard({
             "Press space to pick up the meal, the arrow keys to move it, space again to drop it, or escape to cancel.",
         },
       }}
-      onDragStart={({ active }) => {
-        if (typeof active.id === "number") setActiveId(active.id)
+      onDragStart={({ active, activatorEvent }) => {
+        if (typeof active.id !== "number") return
+        setActiveId(active.id)
+        movedByKeyboard.current = activatorEvent instanceof KeyboardEvent ? active.id : null
       }}
       onDragOver={moveBetweenSlots}
       onDragEnd={event => void drop(event)}
       onDragCancel={stopDragging}
     >
-      {slots.map(slot => {
-        const id = slotId(slot)
-        const ids = lists[id]
-        return renderSlot(
-          slot,
-          <SlotMeals slot={id} ids={ids}>
-            {ids.map(entryId => {
-              const entry = byId.get(entryId)
-              return (
-                entry && (
-                  <SortableMeal
-                    key={entryId}
-                    entry={entry}
-                    slot={id}
-                    disabled={saving}
-                    onEdit={() => onEdit(entry)}
-                  />
+      <div ref={board}>
+        {slots.map(slot => {
+          const id = slotId(slot)
+          const ids = lists[id]
+          return renderSlot(
+            slot,
+            <SlotMeals slot={id} ids={ids}>
+              {ids.map(entryId => {
+                const entry = byId.get(entryId)
+                return (
+                  entry && (
+                    <SortableMeal
+                      key={entryId}
+                      entry={entry}
+                      slot={id}
+                      disabled={saving}
+                      onEdit={() => onEdit(entry)}
+                    />
+                  )
                 )
-              )
-            })}
-          </SlotMeals>,
-          ids.length
-        )
-      })}
+              })}
+            </SlotMeals>,
+            ids.length
+          )
+        })}
+      </div>
       <DragOverlay modifiers={[verticalOnly]}>
         {active && (
           <div className="flex items-center gap-2 rounded-lg border border-orange-500/60 bg-gray-900 px-3 py-2 font-serif text-lg font-bold text-gray-100 shadow-xl">

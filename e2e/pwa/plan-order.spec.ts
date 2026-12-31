@@ -15,6 +15,7 @@ async function servePlan(page: Page) {
     { id: 3, date: "2026-12-28", endDate: "2027-01-03", position: 0, title: "Curry" },
   ]
   await page.clock.install({ time: new Date(`${thursday}T09:00:00Z`) })
+  await page.route("https://api.open-meteo.com/**", route => route.abort())
   await page.route("**/api/households/preferences", route =>
     route.fulfill({ json: { firstDayOfWeek: 1 } })
   )
@@ -76,23 +77,37 @@ test("drags a meal for any day onto a day", async ({ page }, info) => {
 test("moves meals with the keyboard and can cancel", async ({ page }) => {
   const saved = await servePlan(page)
   const soup = page.getByRole("button", { name: "Move Soup" })
-  await soup.focus()
-  await page.keyboard.press("Space")
-  await page.waitForTimeout(100)
-  await page.keyboard.press("ArrowDown")
-  await page.waitForTimeout(300)
+  const announcement = page.locator('[id^="DndLiveRegion"]')
+  const pickUp = async () => {
+    await expect(soup).toBeEnabled()
+    await soup.focus()
+    await page.keyboard.press("Space")
+    await expect(announcement).toHaveText(/^Soup is over /)
+  }
+  const moveDownTo = (place: RegExp) =>
+    expect(async () => {
+      await page.keyboard.press("ArrowDown")
+      await expect(announcement).toHaveText(place, { timeout: 3000 })
+    }).toPass()
+
+  await pickUp()
+  await moveDownTo(/position 2 of 2/)
   await page.keyboard.press("Escape")
+  await expect(announcement).toHaveText(/^Move cancelled/)
   await expect(mealsIn(page, /31 December/)).toHaveText(["Soup", "Pie"])
   expect(saved).toHaveLength(0)
 
-  await soup.focus()
-  await page.keyboard.press("Space")
-  await page.waitForTimeout(100)
-  await page.keyboard.press("ArrowDown")
-  await page.waitForTimeout(300)
+  await pickUp()
+  await moveDownTo(/position 2 of 2/)
   await page.keyboard.press("Space")
   await expect(mealsIn(page, /31 December/)).toHaveText(["Pie", "Soup"])
   await expect.poll(() => saved).toEqual([[{ date: thursday, endDate: null, entryIds: [2, 1] }]])
+
+  await pickUp()
+  await moveDownTo(/1 January/)
+  await page.keyboard.press("Space")
+  await expect(mealsIn(page, /1 January/)).toHaveText(["Soup"])
+  await expect(soup).toBeFocused()
 })
 
 test("drags a meal to an empty day", async ({ page }) => {
