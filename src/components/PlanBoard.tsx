@@ -223,26 +223,23 @@ export function PlanBoard({
     const { queryKey } = mealPlanQueryOptions(range.start, range.end)
     await queryClient.cancelQueries({ queryKey })
     queryClient.setQueryData(queryKey, current => current && applyOrder(current, changes))
+    const putBack = (title: string, description: string) => {
+      queryClient.setQueryData(queryKey, entries)
+      setDragged(null)
+      toastManager.add({ title, description })
+    }
     try {
       const result = await reorderApiHouseholdsMealplansReorderPut({ body: changes })
-      if (result.error !== undefined) {
-        queryClient.setQueryData(queryKey, entries)
-        const conflict = result.response?.status === CONFLICT
-        toastManager.add({
-          title: conflict ? "The plan changed on another device" : "Couldn't move the meal",
-          description: conflict
-            ? "Here's the latest version. Try moving the meal again."
-            : "Your plan hasn't changed. Please try again.",
-        })
-      }
+      if (result.error !== undefined && result.response?.status === CONFLICT)
+        putBack(
+          "The plan changed on another device",
+          "Here's the latest version. Try moving the meal again."
+        )
+      else if (result.error !== undefined)
+        putBack("Couldn't move the meal", "Your plan hasn't changed. Please try again.")
     } catch {
-      queryClient.setQueryData(queryKey, entries)
-      toastManager.add({
-        title: "Couldn't move the meal",
-        description: "Your plan hasn't changed. Please try again.",
-      })
+      putBack("Couldn't move the meal", "Your plan hasn't changed. Please try again.")
     } finally {
-      setDragged(null)
       setSaving(false)
       void queryClient.invalidateQueries({ queryKey: ["mealplan"] })
     }

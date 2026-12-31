@@ -82,6 +82,14 @@ it("saves the whole order of a day and shows it straight away", async () => {
   expect(toastManager.add).not.toHaveBeenCalled()
 })
 
+it("keeps the new order on screen until the plan catches up", async () => {
+  renderBoard()
+  await drop(2, 1)
+  expect(screen.getAllByRole("button", { name: /^Move / }).map(handle => handle.ariaLabel)).toEqual(
+    ["Move Curry", "Move Pie", "Move Soup"]
+  )
+})
+
 it("gives a week meal a day when it is dropped on one", async () => {
   renderBoard()
   await drop(9, `day:${tuesday}`)
