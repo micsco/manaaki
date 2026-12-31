@@ -41,7 +41,7 @@ const mockRecipeDetail = {
   description: "A classic Roman pasta dish",
   totalTime: "PT30M",
   prepTime: "PT10M",
-  cookTime: "PT20M",
+  performTime: "PT20M",
   rating: 4.5,
   recipeYield: "4 servings",
   image: null,
@@ -102,7 +102,7 @@ test.describe("Recipe list", () => {
 
   test("shows the page heading", async ({ page }) => {
     await page.goto("/recipes")
-    await expect(page.getByRole("heading", { name: /^manaaki$/i })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Recipes", exact: true })).toBeVisible()
   })
 
   test("shows recipe names from the API", async ({ page }) => {

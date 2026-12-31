@@ -12,7 +12,7 @@ const mockRecipeDetail = {
   description: "A classic Roman pasta dish",
   totalTime: "PT30M",
   prepTime: "PT10M",
-  cookTime: "PT20M",
+  performTime: "PT20M",
   rating: 4.5,
   recipeYield: "4 servings",
   image: null,
@@ -64,8 +64,8 @@ test.describe("Cook Mode", () => {
     await page.goto(RECIPE_1_URL)
   })
 
-  test("shows the Cook Mode toggle button", async ({ page }) => {
-    await expect(page.getByRole("button", { name: /cook mode/i })).toBeVisible()
+  test("shows the Cook button", async ({ page }) => {
+    await expect(page.getByRole("button", { name: "Cook", exact: true })).toBeVisible()
   })
 
   test("recipe header is visible before entering cook mode", async ({ page }) => {
@@ -73,27 +73,27 @@ test.describe("Cook Mode", () => {
   })
 
   test("entering cook mode shows Exit Cook Mode button", async ({ page }) => {
-    await page.getByRole("button", { name: /cook mode/i }).click()
+    await page.getByRole("button", { name: "Cook", exact: true }).click()
 
     await expect(page.getByRole("button", { name: /exit cook mode/i })).toBeVisible()
   })
 
   test("ingredient checkboxes are visible in cook mode", async ({ page }) => {
-    await page.getByRole("button", { name: /cook mode/i }).click()
+    await page.getByRole("button", { name: "Cook", exact: true }).click()
 
     const ingredientButtons = page.getByRole("button", { name: /spaghetti|egg yolks/i })
     await expect(ingredientButtons).toHaveCount(2)
   })
 
-  test("exiting cook mode restores the toggle label", async ({ page }) => {
-    await page.getByRole("button", { name: /cook mode/i }).click()
+  test("exiting cook mode restores the Cook button", async ({ page }) => {
+    await page.getByRole("button", { name: "Cook", exact: true }).click()
     await page.getByRole("button", { name: /exit cook mode/i }).click()
 
-    await expect(page.getByRole("button", { name: /^cook mode$/i })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Cook", exact: true })).toBeVisible()
   })
 
   test("cook mode state is reflected in the URL", async ({ page }) => {
-    await page.getByRole("button", { name: /cook mode/i }).click()
+    await page.getByRole("button", { name: "Cook", exact: true }).click()
 
     await expect(page).toHaveURL(/[?&]cook=true/)
   })

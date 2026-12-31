@@ -1,10 +1,13 @@
 import { expect, test } from "@playwright/test"
 
+test.use({ timezoneId: "Europe/London" })
+
 test("meal weather fits mobile and desktop, reuses its cache and handles future dates", async ({
   page,
 }) => {
   let weatherRequests = 0
   const date = "2026-09-10"
+  await page.clock.install({ time: new Date(`${date}T09:00:00+01:00`) })
   await page.route("http://localhost:3000/api/**", route =>
     route.fulfill({
       json: route.request().url().includes("/auth/me")
@@ -88,7 +91,7 @@ test("meal weather fits mobile and desktop, reuses its cache and handles future 
   await page.getByRole("button", { name: "Adjust plan for Slow Cooker Thai Red Curry" }).click()
   await expect(page.getByLabel("Selected day weather")).toContainText("High 21°C")
   await expect(
-    page.getByRole("button", { name: "Thursday 10 September", exact: true })
+    page.getByRole("button", { name: /^Thursday,? 10 September$/ })
   ).toHaveAccessibleDescription(/1 meal planned/)
   const dialog = page.getByRole("dialog")
   expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
