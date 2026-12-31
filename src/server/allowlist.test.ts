@@ -102,6 +102,8 @@ describe("isAuthenticatedAllowed", () => {
     ["GET", "/api/households/mealplans"],
     ["POST", "/api/households/mealplans"],
     ["PUT", "/api/households/mealplans/123"],
+    ["PUT", "/api/households/mealplans/reorder"],
+    ["GET", "/api/households/preferences"],
     ["DELETE", "/api/households/mealplans/123"],
     ["GET", "/api/households/shopping/lists"],
     ["GET", "/api/households/shopping/lists/123"],

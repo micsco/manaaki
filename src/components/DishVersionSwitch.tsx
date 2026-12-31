@@ -45,6 +45,7 @@ export function DishVersionSwitch({
           groupId: entry.groupId,
           userId: entry.userId,
           date: entry.date,
+          endDate: entry.endDate,
           entryType: entry.entryType,
           title: entry.title,
           text: entry.text,

@@ -2,9 +2,13 @@ import userEvent from "@testing-library/user-event"
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { beforeEach, expect, it, vi } from "vitest"
 
-import { getAllApiHouseholdsMealplansGet } from "../api/generated/sdk.gen"
+import {
+  getAllApiHouseholdsMealplansGet,
+  getHouseholdPreferencesApiHouseholdsPreferencesGet,
+} from "../api/generated/sdk.gen"
 import { todayIsoDateString } from "../hooks/useMealPlan"
 import { render, screen, waitFor, within } from "../test/render"
+import { addDays } from "../utils/planWeeks"
 import { WeeklyMealPlan } from "./WeeklyMealPlan"
 
 vi.mock("../weather/useWeather", () => ({
@@ -20,7 +24,11 @@ vi.mock("../weather/useWeather", () => ({
   }),
 }))
 
-vi.mock("../api/generated/sdk.gen", () => ({ getAllApiHouseholdsMealplansGet: vi.fn() }))
+vi.mock("../api/generated/sdk.gen", () => ({
+  getAllApiHouseholdsMealplansGet: vi.fn(),
+  getHouseholdPreferencesApiHouseholdsPreferencesGet: vi.fn(),
+  reorderApiHouseholdsMealplansReorderPut: vi.fn(),
+}))
 vi.mock("./MealPlanDialog", () => ({
   MealPlanDialog: ({
     date,
@@ -56,7 +64,11 @@ vi.mock("@tanstack/react-router", () => ({
   ),
   useNavigate: () => vi.fn(),
 }))
-beforeEach(() => {})
+beforeEach(() => {
+  vi.mocked(getHouseholdPreferencesApiHouseholdsPreferencesGet).mockResolvedValue({
+    error: {},
+  } as never)
+})
 it("shows every meal type, multiple dinners, images and recipe-free notes", async () => {
   const date = todayIsoDateString()
   vi.mocked(getAllApiHouseholdsMealplansGet).mockResolvedValue({
@@ -310,4 +322,45 @@ it("adds another dish to a day that already has a meal", async () => {
   await user.click(screen.getByRole("button", { name: /^Add another dish for / }))
   expect(await screen.findByRole("dialog", { name: "Plan meal" })).toHaveTextContent(date)
   expect(screen.queryByText("Editing Roast lamb")).not.toBeInTheDocument()
+})
+
+it("shows meals for any day in their own section, not under the day the week starts", async () => {
+  const date = todayIsoDateString()
+  vi.mocked(getHouseholdPreferencesApiHouseholdsPreferencesGet).mockResolvedValue({
+    data: { firstDayOfWeek: new Date().getDay() },
+  } as never)
+  vi.mocked(getAllApiHouseholdsMealplansGet).mockResolvedValue({
+    data: {
+      items: [
+        { id: 4, date, entryType: "dinner", title: "Soup", position: 0 },
+        { id: 5, date, endDate: addDays(date, 6), entryType: "dinner", title: "Curry" },
+      ],
+    },
+  } as never)
+  const user = userEvent.setup()
+  renderWeek()
+  const week = within(await screen.findByRole("region", { name: "Sometime this week" }))
+  expect(week.getByRole("heading", { name: "Curry" })).toBeInTheDocument()
+  expect(week.queryByRole("heading", { name: "Soup" })).not.toBeInTheDocument()
+  expect(screen.getAllByRole("heading", { name: "Curry" })).toHaveLength(1)
+  await user.click(week.getByRole("button", { name: "Add a meal for sometime this week" }))
+  expect(await screen.findByRole("dialog", { name: "Plan meal" })).toHaveTextContent(date)
+})
+
+it("follows the saved order of a day instead of the meal type", async () => {
+  const date = todayIsoDateString()
+  vi.mocked(getAllApiHouseholdsMealplansGet).mockResolvedValue({
+    data: {
+      items: [
+        { id: 4, date, entryType: "breakfast", title: "Toast", position: 1 },
+        { id: 5, date, entryType: "dinner", title: "Soup", position: 0 },
+      ],
+    },
+  } as never)
+  renderWeek()
+  await screen.findByRole("heading", { name: "Soup" })
+  expect(screen.getAllByRole("button", { name: /^Move / }).map(b => b.ariaLabel)).toEqual([
+    "Move Soup",
+    "Move Toast",
+  ])
 })

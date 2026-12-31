@@ -12,10 +12,12 @@ export function MealStory({
   entry,
   onEdit,
   timing,
+  handle,
 }: {
   entry: PlanEntryOut
   onEdit: () => void
   timing?: ReactNode
+  handle?: ReactNode
 }) {
   const title = entryTitle(entry)
   const src = recipeImageUrl(entry.recipe?.id, "min-original", entry.recipe?.image)
@@ -46,7 +48,7 @@ export function MealStory({
       </div>
     </>
   )
-  const classes = `grid content-start items-start gap-x-4 ${src ? "grid-cols-[96px_minmax(0,1fr)_44px] sm:grid-cols-[128px_minmax(0,1fr)_44px]" : "grid-cols-[minmax(0,1fr)_44px]"}`
+  const classes = `grid content-start items-start gap-x-4 ${src ? "grid-cols-[96px_minmax(0,1fr)_44px] sm:grid-cols-[128px_minmax(0,1fr)_44px]" : "grid-cols-[minmax(0,1fr)_auto]"}`
   return (
     <article className={`group/meal ${classes}`}>
       {entry.recipe?.id && entry.recipe.slug ? (
@@ -79,15 +81,20 @@ export function MealStory({
           )}
         </div>
       </div>
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-label={`Adjust plan for ${title}`}
-        title="Adjust plan: change date, meal type or note"
-        className={`row-span-2 row-start-1 inline-flex size-11 items-center justify-center rounded-full text-gray-400 transition-[color,background-color,opacity] hover:bg-gray-800 hover:text-white focus-visible:bg-gray-800 focus-visible:outline-2 focus-visible:outline-orange-400 motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/meal:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover/meal:opacity-100 ${src ? "col-start-3" : "col-start-2"}`}
+      <div
+        className={`row-span-2 row-start-1 flex ${src ? "col-start-3 flex-col" : "col-start-2"}`}
       >
-        <Icon path={mdiCalendarArrowRight} size={0.75} aria-hidden={true} />
-      </button>
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={`Adjust plan for ${title}`}
+          title="Adjust plan: change date, meal type or note"
+          className="inline-flex size-11 items-center justify-center rounded-full text-gray-400 transition-[color,background-color,opacity] hover:bg-gray-800 hover:text-white focus-visible:bg-gray-800 focus-visible:outline-2 focus-visible:outline-orange-400 motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-focus-within/meal:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover/meal:opacity-100"
+        >
+          <Icon path={mdiCalendarArrowRight} size={0.75} aria-hidden={true} />
+        </button>
+        {handle}
+      </div>
     </article>
   )
 }

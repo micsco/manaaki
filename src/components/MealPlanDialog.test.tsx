@@ -6,6 +6,7 @@ import {
   deleteOneApiHouseholdsMealplansItemIdDelete,
   getAllApiHouseholdsMealplansGet,
   getAllApiRecipesGet,
+  getHouseholdPreferencesApiHouseholdsPreferencesGet,
   updateOneApiHouseholdsMealplansItemIdPut,
 } from "../api/generated/sdk.gen"
 import type { PlanEntryOut } from "../api/generated/types.gen"
@@ -13,6 +14,7 @@ import { toIsoDateString } from "../hooks/useMealPlan"
 import { resetUpdateHoldsForTesting, updateBlockers } from "../pwa/updateHolds"
 import { fixture } from "../test/fixture"
 import { render, screen, waitFor, within } from "../test/render"
+import { weekContaining } from "../utils/planWeeks"
 import { useWeather } from "../weather/useWeather"
 import { MealPlanDialog } from "./MealPlanDialog"
 
@@ -23,6 +25,7 @@ vi.mock("../api/generated/sdk.gen", () => ({
   deleteOneApiHouseholdsMealplansItemIdDelete: vi.fn(),
   getAllApiHouseholdsMealplansGet: vi.fn(),
   getAllApiRecipesGet: vi.fn(),
+  getHouseholdPreferencesApiHouseholdsPreferencesGet: vi.fn(),
   updateOneApiHouseholdsMealplansItemIdPut: vi.fn(),
 }))
 const entry = fixture<PlanEntryOut>({
@@ -35,8 +38,12 @@ const entry = fixture<PlanEntryOut>({
   recipeId: "salad",
   title: "Salad",
   text: "Use greens first",
+  recipeScale: 2,
 })
 beforeEach(() => {
+  vi.mocked(getHouseholdPreferencesApiHouseholdsPreferencesGet).mockResolvedValue({
+    data: { firstDayOfWeek: 1 },
+  } as never)
   vi.mocked(deleteOneApiHouseholdsMealplansItemIdDelete).mockResolvedValue({} as never)
   vi.mocked(useWeather).mockReturnValue({
     snapshot: undefined,
@@ -76,6 +83,7 @@ describe("MealPlanDialog", () => {
     expect(createOneApiHouseholdsMealplansPost).toHaveBeenCalledWith({
       body: {
         date: "2026-09-06",
+        endDate: null,
         entryType: "dinner",
         recipeId: "peppers",
         title: "",
@@ -115,6 +123,7 @@ describe("MealPlanDialog", () => {
       path: { item_id: 12 },
       body: {
         date: "2026-09-08",
+        endDate: null,
         entryType: "lunch",
         recipeId: "salad",
         title: "Salad",
@@ -122,6 +131,7 @@ describe("MealPlanDialog", () => {
         id: 12,
         groupId: "group",
         userId: "user",
+        recipeScale: 2,
       },
     })
   })
@@ -151,6 +161,7 @@ describe("MealPlanDialog", () => {
       expect(createOneApiHouseholdsMealplansPost).toHaveBeenCalledWith({
         body: {
           date: "2026-09-06",
+          endDate: null,
           entryType: "dinner",
           recipeId: null,
           title: "Eating out",
@@ -578,5 +589,61 @@ describe("surviving a reload", () => {
     finishRemoval({} as never)
     await waitFor(() => expect(close).toHaveBeenCalledOnce())
     await waitFor(() => expect(updateBlockers("navigation")).toEqual([]))
+  })
+})
+
+describe("meals planned for any day of a week", () => {
+  const today = toIsoDateString(new Date())
+
+  it("adds a meal to this week, starting on the household's first day", async () => {
+    const user = userEvent.setup()
+    render(<MealPlanDialog date={today} recipe={{ id: "peppers" }} onClose={vi.fn()} />)
+    const thisWeek = await screen.findByRole("button", { name: "Sometime this week" })
+    expect(screen.getByRole("button", { name: "Sometime next week" })).toBeInTheDocument()
+    await user.click(thisWeek)
+    expect(thisWeek).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByLabelText("Selected day weather")).toHaveTextContent(/^Any day, /)
+    await user.click(screen.getByRole("button", { name: "Add meal" }))
+    await waitFor(() =>
+      expect(createOneApiHouseholdsMealplansPost).toHaveBeenCalledWith({
+        body: expect.objectContaining(weekContaining(today, 1)),
+      })
+    )
+  })
+
+  it("keeps a week meal in its week when only the note changes, and can give it a day", async () => {
+    const user = userEvent.setup()
+    const week = { ...entry, date: "2026-09-07", endDate: "2026-09-13" }
+    const { unmount } = render(<MealPlanDialog date={week.date} entry={week} onClose={vi.fn()} />)
+    await user.type(screen.getByLabelText(/Planning note/), "!")
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    await waitFor(() =>
+      expect(updateOneApiHouseholdsMealplansItemIdPut).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          body: expect.objectContaining({ date: "2026-09-07", endDate: "2026-09-13" }),
+        })
+      )
+    )
+    unmount()
+    render(<MealPlanDialog date={week.date} entry={week} onClose={vi.fn()} />)
+    await user.click(screen.getByRole("button", { name: "Another date" }))
+    await user.type(screen.getByLabelText("Day"), "2026-09-09")
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    await waitFor(() =>
+      expect(updateOneApiHouseholdsMealplansItemIdPut).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          body: expect.objectContaining({ date: "2026-09-09", endDate: null }),
+        })
+      )
+    )
+  })
+
+  it("only offers days when the household's week can't be loaded", async () => {
+    vi.mocked(getHouseholdPreferencesApiHouseholdsPreferencesGet).mockResolvedValue({
+      error: {},
+    } as never)
+    render(<MealPlanDialog date={today} recipe={{ id: "peppers" }} onClose={vi.fn()} />)
+    await screen.findByText("Already planned for this day")
+    expect(screen.queryByRole("button", { name: /^Sometime/ })).not.toBeInTheDocument()
   })
 })

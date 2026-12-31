@@ -40,12 +40,18 @@ export function recipeDiscoveryQueryOptions(userId: string, householdId: string,
         let totalPages = 1
         do {
           const { data } = await getAllApiHouseholdsMealplansGet({
-            query: { start_date: today, end_date: endDate, perPage: 500, page },
+            query: {
+              start_date: today,
+              end_date: endDate,
+              include_week_entries: true,
+              perPage: 500,
+              page,
+            },
             signal,
           })
           if (!data) throw new Error("Could not load upcoming meals")
           for (const entry of data.items) {
-            if (entry.recipeId && entry.date >= today && entry.date <= endDate)
+            if (entry.recipeId && (entry.endDate ?? entry.date) >= today && entry.date <= endDate)
               ids.add(entry.recipeId)
           }
           totalPages = data.total_pages ?? 1

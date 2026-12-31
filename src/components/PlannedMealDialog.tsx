@@ -5,12 +5,18 @@ import type { PlanEntryType, PlanEntryOut } from "../api/generated/types.gen"
 import { mealPlanQueryOptions } from "../hooks/useMealPlan"
 import { LazyMealPlanDialog } from "./LazyDialogs"
 
-export type PlannedMealTarget = { date: string; entryId?: number; mealType?: PlanEntryType }
+export type PlannedMealTarget = {
+  date: string
+  entryId?: number
+  mealType?: PlanEntryType
+  week?: boolean
+}
 
 export function PlannedMealDialog({
   date,
   entryId,
   mealType,
+  week,
   onClose,
 }: PlannedMealTarget & { onClose: () => void }) {
   const queryClient = useQueryClient()
@@ -26,7 +32,7 @@ export function PlannedMealDialog({
     if (missing) onClose()
   }, [missing, onClose])
   if (entryId === undefined)
-    return <LazyMealPlanDialog date={date} mealType={mealType} onClose={onClose} />
+    return <LazyMealPlanDialog date={date} mealType={mealType} week={week} onClose={onClose} />
   if (!entry) return null
   return <LazyMealPlanDialog date={date} entry={entry} onClose={onClose} />
 }

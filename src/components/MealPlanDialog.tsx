@@ -9,12 +9,22 @@ import {
   updateOneApiHouseholdsMealplansItemIdPut,
 } from "../api/generated/sdk.gen"
 import type { PlanEntryType, PlanEntryOut } from "../api/generated/types.gen"
+import { useFirstDayOfWeek } from "../hooks/useFirstDayOfWeek"
 import { mealPlanQueryOptions, toIsoDateString } from "../hooks/useMealPlan"
 import { usePersistentDraft } from "../hooks/usePersistentDraft"
 import { recipeListQueryOptions } from "../hooks/useRecipeList"
 import { toastManager } from "../lib/toastManager"
 import { useHoldAppUpdate } from "../pwa/updateHolds"
 import { mealTypes } from "../utils/mealTypes"
+import { slotId } from "../utils/planOrder"
+import {
+  addDays,
+  daySlot,
+  slotDates,
+  slotLabel,
+  weekContaining,
+  weekSlot,
+} from "../utils/planWeeks"
 import { recipeImageUrl } from "../utils/recipe"
 import { weatherCondition, weatherLocation } from "../weather/forecast"
 import { useWeather } from "../weather/useWeather"
@@ -31,6 +41,7 @@ function focusKeepMealButton(button: HTMLButtonElement | null) {
 
 type MealPlanForm = {
   date: string
+  week: boolean
   type: PlanEntryType
   selected: string
   search: string
@@ -50,6 +61,7 @@ function mealPlanDraftKey(entry?: PlanEntryOut, recipe?: { id: string }) {
 function entryFingerprint(entry: PlanEntryOut) {
   return JSON.stringify([
     entry.date,
+    entry.endDate ?? null,
     entry.entryType ?? null,
     entry.recipeId ?? entry.recipe?.id ?? null,
     entry.title ?? "",
@@ -62,9 +74,11 @@ export function MealPlanDialog({
   recipe,
   entry,
   mealType,
+  week: addToWeek = false,
   onClose,
 }: {
   date: string
+  week?: boolean
   recipe?: { id: string; name?: string | null }
   entry?: PlanEntryOut
   mealType?: PlanEntryType
@@ -94,6 +108,7 @@ export function MealPlanDialog({
     })
   )
   const initialType = entry?.entryType ?? mealType ?? "dinner"
+  const initialWeek = entry ? Boolean(entry.endDate) : addToWeek
   const initialSelected = recipe?.id ?? entry?.recipeId ?? entry?.recipe?.id ?? ""
   const initialNoteOnly = Boolean(entry && !entry.recipeId && !entry.recipe)
   const initialTitle = entry?.title ?? ""
@@ -101,17 +116,19 @@ export function MealPlanDialog({
   const initialForm = useMemo<MealPlanForm>(
     () => ({
       date: initialDate,
+      week: initialWeek,
       type: initialType,
       selected: initialSelected,
       search: "",
       noteOnly: initialNoteOnly,
       title: initialTitle,
       text: initialText,
-      customDate: !quickDays.some(day => day.date === initialDate),
+      customDate: !initialWeek && !quickDays.some(day => day.date === initialDate),
       otherMeal: !["lunch", "dinner"].includes(initialType),
     }),
     [
       initialDate,
+      initialWeek,
       initialType,
       initialSelected,
       initialNoteOnly,
@@ -124,10 +141,12 @@ export function MealPlanDialog({
     mealPlanDraftKey(entry, recipe),
     initialForm,
     {
-      base: entry ? entryFingerprint(entry) : [initialDate, mealType].filter(Boolean).join(":"),
+      base: entry
+        ? entryFingerprint(entry)
+        : [initialDate, initialWeek && "week", mealType].filter(Boolean).join(":"),
     }
   )
-  const { date, type, selected, search, noteOnly, title, text, customDate, otherMeal } = form
+  const { date, week, type, selected, search, noteOnly, title, text, customDate, otherMeal } = form
   function updateForm(changes: Partial<MealPlanForm>) {
     setForm(previous => ({ ...previous, ...changes }))
   }
@@ -138,9 +157,20 @@ export function MealPlanDialog({
   useHoldAppUpdate(saving || removing, "saving meal plan")
   const plan = useQuery({ ...mealPlanQueryOptions(date, date), enabled: Boolean(date) })
   const weekPlan = useQuery(mealPlanQueryOptions(quickDays[0].date, quickDays[6].date))
-  const selectedForecast = weather.snapshot?.days.find(day => day.date === date)
+  const slot = week ? weekSlot(date) : daySlot(date)
+  const today = quickDays[0].date
+  const firstDayOfWeek = useFirstDayOfWeek()
+  const weekStarts = new Set([
+    ...(firstDayOfWeek === undefined
+      ? []
+      : [today, addDays(today, 7)].map(day => weekContaining(day, firstDayOfWeek).date)),
+    ...(initialWeek ? [initialDate] : []),
+  ])
+  const selectedForecast = week ? undefined : weather.snapshot?.days.find(day => day.date === date)
   const recipes = useQuery({ ...recipeListQueryOptions, enabled: !recipe && !entry && !noteOnly })
-  const existing = (plan.data ?? []).filter(item => item.date === date && item.id !== entry?.id)
+  const existing = (plan.data ?? []).filter(
+    item => slotId(item) === slotId(slot) && item.id !== entry?.id
+  )
   const choices = (recipes.data ?? []).filter(item =>
     item.name?.toLowerCase().includes(search.toLowerCase())
   )
@@ -155,19 +185,31 @@ export function MealPlanDialog({
     if (!date || (!selected && !noteOnly) || (noteOnly && !title.trim())) return
     setSaving(true)
     setError(null)
-    const body = { date, entryType: type, recipeId: noteOnly ? null : selected, title, text }
+    const body = {
+      ...slot,
+      entryType: type,
+      recipeId: noteOnly ? null : selected,
+      title,
+      text,
+    }
     try {
       const result = entry
         ? await updateOneApiHouseholdsMealplansItemIdPut({
             path: { item_id: entry.id },
-            body: { ...body, id: entry.id, groupId: entry.groupId, userId: entry.userId },
+            body: {
+              ...body,
+              id: entry.id,
+              groupId: entry.groupId,
+              userId: entry.userId,
+              recipeScale: entry.recipeScale,
+            },
           })
         : await createOneApiHouseholdsMealplansPost({ body })
       if (result.error || !result.data) throw new Error("Save failed")
       await qc.invalidateQueries({ queryKey: ["mealplan"] })
       toastManager.add({
         title: entry ? "Meal plan updated" : "Added to meal plan",
-        description: `${new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · ${type}`,
+        description: `${slotLabel(slot, today)} · ${type}`,
       })
       close()
     } catch {
@@ -218,7 +260,7 @@ export function MealPlanDialog({
           </Dialog.Title>
           <Dialog.Description className="mt-2 text-sm text-gray-400">
             {confirmingRemoval && entry
-              ? `${entryTitle(entry)} · ${new Date(`${entry.date}T00:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} · ${entry.entryType ?? "dinner"}`
+              ? `${entryTitle(entry)} · ${slotLabel({ date: entry.date, endDate: entry.endDate ?? null }, today)} · ${entry.entryType ?? "dinner"}`
               : (recipe?.name ??
                 (entry ? entryTitle(entry) : "Choose a recipe or leave a note for the day."))}
           </Dialog.Description>
@@ -270,7 +312,9 @@ export function MealPlanDialog({
                     const forecast = weather.snapshot?.days.find(
                       forecast => forecast.date === day.date
                     )
-                    const count = weekPlan.data?.filter(item => item.date === day.date).length ?? 0
+                    const count =
+                      weekPlan.data?.filter(item => item.date === day.date && !item.endDate)
+                        .length ?? 0
                     const descriptionId = `plan-day-${day.date}`
                     return (
                       <div key={day.date} className="flex min-w-0 flex-col gap-2">
@@ -278,9 +322,11 @@ export function MealPlanDialog({
                           type="button"
                           aria-label={day.fullLabel}
                           aria-describedby={descriptionId}
-                          aria-pressed={date === day.date}
-                          onClick={() => updateForm({ date: day.date, customDate: false })}
-                          className={`flex min-h-16 flex-1 flex-col items-center rounded-lg border px-1 py-2 text-center transition-colors ${date === day.date ? "border-orange-500 bg-orange-950 text-orange-200" : "border-gray-700 bg-gray-800 text-gray-300 hover:border-gray-500"}`}
+                          aria-pressed={!week && date === day.date}
+                          onClick={() =>
+                            updateForm({ date: day.date, week: false, customDate: false })
+                          }
+                          className={`flex min-h-16 flex-1 flex-col items-center rounded-lg border px-1 py-2 text-center transition-colors ${!week && date === day.date ? "border-orange-500 bg-orange-950 text-orange-200" : "border-gray-700 bg-gray-800 text-gray-300 hover:border-gray-500"}`}
                         >
                           <span className="block text-xs font-semibold">{day.label}</span>
                           <span className="mt-1 block text-xs">{day.detail}</span>
@@ -324,12 +370,32 @@ export function MealPlanDialog({
                     )
                   })}
                 </div>
+                {weekStarts.size > 0 && (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {[...weekStarts].sort().map(start => {
+                      const chosen = week && date === start
+                      return (
+                        <button
+                          key={start}
+                          type="button"
+                          aria-pressed={chosen}
+                          onClick={() => updateForm({ date: start, week: true, customDate: false })}
+                          className={`min-h-11 rounded-lg border px-3 py-2 text-sm transition-colors ${chosen ? "border-orange-500 bg-orange-950 text-orange-200" : "border-gray-700 bg-gray-800 text-gray-300 hover:border-gray-500"}`}
+                        >
+                          {slotLabel(weekSlot(start), today)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
                 <p
                   aria-live="polite"
                   aria-label="Selected day weather"
                   className="text-xs text-gray-400"
                 >
-                  {selectedForecast ? (
+                  {week ? (
+                    `Any day, ${slotDates(slot)}.`
+                  ) : selectedForecast ? (
                     <>
                       {weatherCondition(selectedForecast.code)} · High{" "}
                       {Math.round(selectedForecast.high)}°C · {weatherLocation.name}
@@ -372,9 +438,9 @@ export function MealPlanDialog({
                     <input
                       aria-label="Day"
                       type="date"
-                      required
-                      value={date}
-                      onChange={e => updateForm({ date: e.target.value })}
+                      required={!week}
+                      value={week ? "" : date}
+                      onChange={e => updateForm({ date: e.target.value, week: false })}
                       className={fieldClass}
                     />
                   </label>
@@ -511,7 +577,7 @@ export function MealPlanDialog({
               </label>
               <section className="border-t border-gray-800 pt-3" aria-label="Already planned">
                 <h3 className="text-sm font-semibold text-gray-300">
-                  Already planned for this day
+                  Already planned for this {week ? "week" : "day"}
                 </h3>
                 {plan.isPending ? (
                   <p role="status" className="text-sm text-gray-400">
@@ -536,7 +602,9 @@ export function MealPlanDialog({
                   <p className="text-sm text-gray-400">No other meals planned.</p>
                 )}
                 <p className="mt-2 text-xs text-gray-400">
-                  Other meals on this day will stay in place.
+                  {week
+                    ? "Meals planned for a particular day aren't listed here."
+                    : "Other meals on this day will stay in place."}
                 </p>
               </section>
               <div className="flex justify-end gap-3">

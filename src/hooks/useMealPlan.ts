@@ -9,7 +9,12 @@ export function mealPlanQueryOptions(startDate: string, endDate: string) {
     queryKey: ["mealplan", startDate, endDate],
     queryFn: async (): Promise<PlanEntryOut[]> => {
       const response = await getAllApiHouseholdsMealplansGet({
-        query: { start_date: startDate, end_date: endDate, perPage: 500 },
+        query: {
+          start_date: startDate,
+          end_date: endDate,
+          include_week_entries: true,
+          perPage: 500,
+        },
       })
       if (!response.data) throw new Error("Failed to load meal plan")
       return response.data.items.slice().sort((a, b) => a.date.localeCompare(b.date))

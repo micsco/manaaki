@@ -89,7 +89,9 @@ function TodayPlan() {
     "meal-plan:open:today",
     null
   )
-  const meals = groupIntoMeals((plan.data ?? []).filter(entry => entry.date === today))
+  const meals = groupIntoMeals(
+    (plan.data ?? []).filter(entry => entry.date === today && !entry.endDate)
+  )
 
   return (
     <TodayFrame date={today}>
@@ -104,7 +106,7 @@ function TodayPlan() {
         </div>
       ) : meals.length === 0 ? (
         <NothingPlanned
-          upcoming={plan.data.find(entry => entry.date > today)}
+          upcoming={plan.data.find(entry => entry.date > today && !entry.endDate)}
           onAdd={() => setEditing({ date: today })}
         />
       ) : (

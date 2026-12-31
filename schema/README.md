@@ -26,9 +26,9 @@ seconds fields and falls back to the text.
 `durationSeconds` to recipe steps; `stepSegments` in `src/utils/timer.ts` offers
 it as a timer when the step text gives no time of its own.
 
-3.30.0 also added whole-week meal plan entries, which have an `endDate`. They are
-left out of `/api/households/mealplans` unless `include_week_entries` is set, so
-Manaaki does not show them.
+3.30.0 also added whole-week meal plan entries, which have an `endDate` six days
+after `date`. `/api/households/mealplans` leaves them out unless
+`include_week_entries` is set. See `docs/meal-plan.md`.
 
 Creating units needs the "organise" permission from 3.30.0, as foods already did.
 

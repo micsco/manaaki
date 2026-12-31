@@ -148,7 +148,12 @@ describe("TodayMeals", () => {
       expect.stringContaining("?cook=true")
     )
     expect(getAllApiHouseholdsMealplansGet).toHaveBeenCalledWith({
-      query: { start_date: today, end_date: "2026-12-31", perPage: 500 },
+      query: {
+        start_date: today,
+        end_date: "2026-12-31",
+        include_week_entries: true,
+        perPage: 500,
+      },
     })
   })
 
@@ -301,6 +306,16 @@ describe("TodayMeals", () => {
     expect(await screen.findByRole("dialog", { name: "Plan meal" })).toHaveTextContent(
       "editing Sprouts"
     )
+  })
+
+  it("doesn't treat a meal for any day this week as planned for today", async () => {
+    planned([
+      { id: 9, date: today, endDate: "2026-12-31", entryType: "dinner", title: "Curry" },
+      { id: 8, date: "2026-12-27", entryType: "dinner", title: "Leftovers" },
+    ])
+    render(<TodayMeals />)
+    expect(await screen.findByText("Nothing is planned for today.")).toBeInTheDocument()
+    expect(screen.getByText(/Next up: Leftovers/)).toBeInTheDocument()
   })
 
   it("points to the next planned meal when nothing is planned today", async () => {

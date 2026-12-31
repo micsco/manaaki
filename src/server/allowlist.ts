@@ -26,6 +26,7 @@ const AUTHENTICATED_ROUTES: Record<string, readonly string[]> = {
     "/api/recipes/timeline/events",
     "/api/media/recipes/{}/images/{}",
     "/api/households/mealplans",
+    "/api/households/preferences",
     "/api/households/shopping/lists",
     "/api/households/shopping/lists/{}",
     "/api/households/shopping/items/{}",

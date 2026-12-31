@@ -2,24 +2,35 @@ import { mdiCartPlus, mdiChevronRight } from "@mdi/js"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { createParser, useQueryState } from "nuqs"
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 
 import type { PlanEntryOut } from "../api/generated/types.gen"
+import { useFirstDayOfWeek } from "../hooks/useFirstDayOfWeek"
 import { mealPlanQueryOptions, todayIsoDateString, toIsoDateString } from "../hooks/useMealPlan"
 import { usePersistentDraft } from "../hooks/usePersistentDraft"
-import { mealTypes } from "../utils/mealTypes"
 import { parsePlanDate } from "../utils/navigation"
+import { slotId } from "../utils/planOrder"
+import {
+  daySlot,
+  type PlanSlot,
+  slotDates,
+  slotLabel,
+  weekContaining,
+  weekSlot,
+} from "../utils/planWeeks"
 import { useWeather } from "../weather/useWeather"
 import { Icon } from "./Icon"
 import { LazyBuildShoppingListDialog } from "./LazyDialogs"
 import { MealPlanDayWeather, MealPlanWeatherStatus } from "./MealPlanWeather"
 import { MealStory } from "./MealStory"
+import { PlanBoard } from "./PlanBoard"
 import { PlannedMealDialog, type PlannedMealTarget } from "./PlannedMealDialog"
 
 const planDateParser = createParser({ parse: parsePlanDate, serialize: value => value })
 
 const dateLabel = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", options)
+const lastDay = (entry: PlanEntryOut) => entry.endDate ?? entry.date
 const controlClass =
   "inline-flex min-h-11 items-center justify-center rounded-full bg-gray-800 px-4 py-2 text-sm font-medium text-gray-300 transition-colors hover:bg-gray-700"
 
@@ -43,6 +54,13 @@ export function WeeklyMealPlan() {
     return toIsoDateString(date)
   })
   const plan = useQuery(mealPlanQueryOptions(startDate, days[6]))
+  const today = todayIsoDateString()
+  const firstDayOfWeek = useFirstDayOfWeek()
+  const weekStarts = new Set([
+    ...(firstDayOfWeek === undefined ? [] : [weekContaining(startDate, firstDayOfWeek).date]),
+    ...(plan.data ?? []).flatMap(entry => (entry.endDate ? [entry.date] : [])),
+  ])
+  const slots = [...[...weekStarts].sort().map(weekSlot), ...days.map(daySlot)]
   function shiftDays(amount: number) {
     const date = new Date(`${startDate}T00:00:00`)
     date.setDate(date.getDate() + amount)
@@ -158,61 +176,32 @@ export function WeeklyMealPlan() {
             </button>
           </div>
         ) : (
-          days.map(date => {
-            const entries = plan.data
-              .filter(entry => entry.date === date)
-              .sort(
-                (a, b) =>
-                  mealTypes.indexOf(a.entryType ?? "dinner") -
-                  mealTypes.indexOf(b.entryType ?? "dinner")
-              )
-            return (
-              <section
-                key={date}
-                aria-label={dateLabel(date, { weekday: "long", day: "numeric", month: "long" })}
-                className="grid gap-3 border-t border-gray-800 py-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-x-8"
+          <PlanBoard
+            range={{ start: startDate, end: days[6] }}
+            slots={slots}
+            entries={plan.data}
+            today={today}
+            onEdit={entry => setEditing({ date: entry.date, entryId: entry.id })}
+            renderSlot={(slot, meals, count) => (
+              <PlanSlotSection
+                key={slotId(slot)}
+                slot={slot}
+                today={today}
+                count={count}
+                weather={
+                  !slot.endDate && (
+                    <MealPlanDayWeather
+                      forecast={weather.snapshot?.days.find(day => day.date === slot.date)}
+                      available={Boolean(weather.snapshot)}
+                    />
+                  )
+                }
+                onAdd={() => setEditing({ date: slot.date, ...(slot.endDate && { week: true }) })}
               >
-                <div className="flex flex-wrap items-center gap-3">
-                  <h2 className="text-sm font-semibold tracking-widest text-gray-400 uppercase">
-                    {dateLabel(date, { weekday: "short" })}
-                  </h2>
-                  <p className="text-sm text-gray-300">
-                    {dateLabel(date, { day: "numeric", month: "short" })}
-                  </p>
-                  {date === todayIsoDateString() && (
-                    <p className="text-xs text-orange-400">Today</p>
-                  )}
-                </div>
-                <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-                  <MealPlanDayWeather
-                    forecast={weather.snapshot?.days.find(day => day.date === date)}
-                    available={Boolean(weather.snapshot)}
-                  />
-                </div>
-                <div className="min-w-0 lg:col-start-1">
-                  {entries.length > 0 && (
-                    <div className="mb-2 grid gap-4">
-                      {entries.map(entry => (
-                        <MealStory
-                          key={entry.id}
-                          entry={entry}
-                          onEdit={() => setEditing({ date, entryId: entry.id })}
-                        />
-                      ))}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setEditing({ date })}
-                    className="min-h-11 text-sm text-orange-400 hover:text-orange-300"
-                    aria-label={`${entries.length > 0 ? "Add another dish" : "Add meal"} for ${dateLabel(date, { weekday: "long", day: "numeric", month: "long" })}`}
-                  >
-                    {entries.length > 0 ? "+ Add another dish" : "+ Add meal"}
-                  </button>
-                </div>
-              </section>
-            )
-          })
+                {meals}
+              </PlanSlotSection>
+            )}
+          />
         )}
         <MealPlanWeatherStatus weather={weather} />
       </div>
@@ -231,6 +220,58 @@ export function WeeklyMealPlan() {
         />
       )}
     </main>
+  )
+}
+
+function PlanSlotSection({
+  slot,
+  today,
+  count,
+  weather,
+  onAdd,
+  children,
+}: {
+  slot: PlanSlot
+  today: string
+  count: number
+  weather: ReactNode
+  onAdd: () => void
+  children: ReactNode
+}) {
+  const label = slotLabel(slot, today)
+  const isWeek = slot.endDate !== null
+  const addLabel = isWeek
+    ? `Add a meal for ${label.charAt(0).toLowerCase()}${label.slice(1)}`
+    : `${count > 0 ? "Add another dish" : "Add meal"} for ${label}`
+  return (
+    <section
+      aria-label={label}
+      className="grid gap-3 border-t border-gray-800 py-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-x-8"
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-sm font-semibold tracking-widest text-gray-400 uppercase">
+          {isWeek ? label : dateLabel(slot.date, { weekday: "short" })}
+        </h2>
+        {(!isWeek || !label.endsWith(slotDates(slot))) && (
+          <p className="text-sm text-gray-300">{slotDates(slot)}</p>
+        )}
+        {!isWeek && slot.date === today && <p className="text-xs text-orange-400">Today</p>}
+      </div>
+      {weather && (
+        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">{weather}</div>
+      )}
+      <div className="min-w-0 lg:col-start-1">
+        {children}
+        <button
+          type="button"
+          onClick={onAdd}
+          className="min-h-11 text-sm text-orange-400 hover:text-orange-300"
+          aria-label={addLabel}
+        >
+          {isWeek ? "+ Add a meal for any day" : count > 0 ? "+ Add another dish" : "+ Add meal"}
+        </button>
+      </div>
+    </section>
   )
 }
 
@@ -257,8 +298,10 @@ function RecentMeals({ onEdit }: { onEdit: (entry: PlanEntryOut) => void }) {
       </div>
     )
   const entries = recent.data
-    .filter(entry => entry.date >= toIsoDateString(start) && entry.date <= toIsoDateString(end))
-    .sort((a, b) => b.date.localeCompare(a.date))
+    .filter(
+      entry => lastDay(entry) >= toIsoDateString(start) && lastDay(entry) <= toIsoDateString(end)
+    )
+    .sort((a, b) => lastDay(b).localeCompare(lastDay(a)))
   return (
     <div className="pb-5">
       <p className="mb-4 text-sm text-gray-400">
@@ -269,7 +312,9 @@ function RecentMeals({ onEdit }: { onEdit: (entry: PlanEntryOut) => void }) {
           {entries.map(entry => (
             <div key={entry.id}>
               <p className="mb-2 text-xs text-gray-400">
-                {dateLabel(entry.date, { weekday: "short", day: "numeric", month: "short" })}
+                {entry.endDate
+                  ? `Week of ${dateLabel(entry.date, { day: "numeric", month: "short" })}`
+                  : dateLabel(entry.date, { weekday: "short", day: "numeric", month: "short" })}
               </p>
               <MealStory entry={entry} onEdit={() => onEdit(entry)} />
             </div>
