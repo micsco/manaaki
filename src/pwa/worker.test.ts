@@ -253,6 +253,28 @@ it("replays the desired check while preserving the latest server fields", async 
   })
 })
 
+it("syncs again when asked during an attempt that is already failing", async () => {
+  await seedShopping()
+  offline = true
+  await checkItem(true)
+  let loseConnection = () => {}
+  fetchMock.mockImplementation(async (input: string | Request, init?: RequestInit) => {
+    if (absolute(input).endsWith("/api/auth/me"))
+      return Response.json({ user: { id: account }, isAnonymous: false, groupSlug: null })
+    if (init?.method === "PUT") return Response.json({ updatedItems: [] })
+    return Response.json({ id: "item", shoppingListId: "list", checked: false, display: "Eggs" })
+  })
+  fetchMock.mockImplementationOnce(
+    () => new Promise((_, reject) => (loseConnection = () => reject(new TypeError("Offline"))))
+  )
+  const failing = syncShopping()
+  await new Promise(resolve => setTimeout(resolve, 0))
+  const requested = syncShopping()
+  loseConnection()
+  await Promise.all([failing, requested])
+  expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT")).toHaveLength(1)
+})
+
 it("keeps the queue when the server rejects synchronization", async () => {
   await seedShopping()
   offline = true

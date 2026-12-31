@@ -131,6 +131,7 @@ interface PendingCheck {
 }
 const outboxUrl = "/__manaaki_shopping_outbox__"
 let syncing: Promise<void> | undefined
+let syncAgain = false
 
 async function readOutbox(cache: Cache): Promise<PendingCheck[]> {
   const response = await cache.match(outboxUrl)
@@ -251,11 +252,18 @@ async function flushChecks() {
   if ((await readOutbox(cache)).length) await flushChecks()
 }
 
-function syncChecks() {
-  syncing ??= flushChecks()
+function syncChecks(): Promise<void> {
+  if (syncing) {
+    syncAgain = true
+    return syncing
+  }
+  syncing = flushChecks()
     .catch(() => {})
-    .finally(() => {
+    .then(() => {
       syncing = undefined
+      if (!syncAgain) return
+      syncAgain = false
+      return syncChecks()
     })
   return syncing
 }
