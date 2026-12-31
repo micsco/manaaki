@@ -50,3 +50,62 @@ jobs:
         with:
           name: build-files
           path: dist/
+
+  browser-tests:
+    name: Browser tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: desktop
+            engine: chromium
+            command: pnpm test:e2e
+          - name: android
+            engine: chromium
+            command: pnpm test:pwa --project android-pwa
+            build: true
+          - name: iphone
+            engine: webkit
+            command: pnpm test:pwa --project iphone-pwa
+            build: true
+    env:
+      MEALIE_INTERNAL_URL: http://127.0.0.1:9
+      MEALIE_READONLY_TOKEN: unused-in-browser-tests
+      SESSION_SECRET: browser-tests-only-not-a-real-secret
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .node-version
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install browser
+        run: pnpm exec playwright install --with-deps ${{ matrix.engine }}
+
+      - name: Build
+        if: matrix.build
+        run: pnpm run build
+
+      - name: Run browser tests
+        run: ${{ matrix.command }}
+
+      - name: Upload failure details
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: browser-tests-${{ matrix.name }}
+          path: |
+            playwright-report/
+            test-results/

@@ -90,6 +90,9 @@ Run `pnpm check:fix`, `pnpm type-check`, `pnpm test`, `pnpm build`, then
 `pnpm test:pwa`. Install browser engines with
 `pnpm exec playwright install chromium webkit` when needed.
 
+CI runs the desktop, Android and iPhone browser tests as separate jobs on every push
+to `main` and on pull requests. When one fails, its report is attached to the run.
+
 The PWA suite runs the production build against a local fixture server, without
 Mealie credentials. Chromium tests use browser offline mode. WebKit tests drop
 the fixture server's connections because its Playwright offline-emulation mode

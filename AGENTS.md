@@ -78,6 +78,7 @@ npx skills update vercel-labs/agent-skills --yes
 | Run unit tests        | `pnpm test`              |
 | Run tests (watch)     | `pnpm test:watch`        |
 | Run e2e tests         | `pnpm test:e2e`          |
+| Run PWA browser tests | `pnpm test:pwa` (build first) |
 | Regenerate API client | `pnpm generate`          |
 
 ## Route File Constraints
